@@ -24,3 +24,23 @@ assert.ok(at(8.01)>0);
 assert.equal(at(15.8),0);
 assert.ok(at(16.01)>0);
 console.log("Tempo, staircase, speed, WAV length, breaks and bass returns passed.");
+
+// Three times tape speed must triple frequency and divide duration by three.
+const sine=Float32Array.from({length:rate},(_,i)=>0.5*Math.sin(2*Math.PI*440*i/rate));
+const tape=Buffer.from(bounce({channels:[sine],rate,p:{tapeOnly:true,speed:300}}));
+assert.equal(tape.length,44+6*16000);
+let crossings=0;
+for(let i=50;i<15950;i++){
+  if(tape.readIntLE(44+6*i,3)<=0 && tape.readIntLE(44+6*i+6,3)>0) crossings++;
+}
+assert.ok(Math.abs(crossings*rate/15900-1320)<4);
+const custom={...p,pick:8,overrides:{8:{gap:2,amount:.35,rise:1}}};
+const second=schedule(custom,18)[1];
+assert.equal(second.start,14);
+assert.equal(second.amount,.35);
+const wet=Buffer.from(bounce({channels:[x],rate,p:custom,preview:true}));
+const dry=Buffer.from(bounce({channels:[x],rate,p:{...custom,dry:true},preview:true}));
+assert.equal(wet.length,dry.length);
+assert.equal(wet.readIntLE(44+6*96000,3),0);
+assert.ok(dry.readIntLE(44+6*96000,3)>0);
+console.log("300% tape pitch and duration, individual edits and dry comparison passed.");

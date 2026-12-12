@@ -1,41 +1,38 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Remix • ACE Music</title><link rel="stylesheet" href="style.css">
-<header><strong>REMIX <em>/ ACE</em></strong><span>LOCAL SESSION</span></header>
+<header><strong>REMIX <em>/ ACE</em></strong><a id="latest" class="download" aria-disabled="true">↓ Download latest take</a></header>
+<nav aria-label="Quick start">
+<a href="#tape">Tape speed</a><a href="#write">Write a parody</a><a href="#builds">Shape the drops</a><a href="#direction">Mix two tracks</a><a href="#results">Hear takes</a><a href="#recipes">Saved settings</a>
+</nav>
 <main>
 <section>
 <h2>01 &nbsp; References</h2>
+<p>Load your main recording in A. Use B for another melody, a style reference or a short vocal sample. You can drop files onto either slot.</p>
 <div class="grid" id="decks"></div>
+<div id="tape" class="accent">
+<label>Tape speed · A <output id="speedValue" for="speed">100%</output>
+<input id="speed" type="range" value="100" min="60" max="300" step="1"></label>
+<div class="row" id="ratios"></div>
+<small id="timing"></small>
+<small>Play A and drag to listen. 200% doubles the tempo and lifts pitch one octave. This export skips the build effects. To speed up a take, click → A on it first.</small>
+<button class="download" id="tapeSave" disabled>↓ Download A at speed · WAV</button>
+<small role="status" id="tapeNote">Load A to enable export. Your original file stays unchanged.</small>
+</div>
 <details><summary>Pick from Flash library</summary>
 <div class="row"><input id="query" placeholder="Search titles"><button id="search">Find</button></div><div id="library"></div></details>
-<h2>02 &nbsp; Write</h2>
+<h2 id="write">Write</h2>
 <label>Production notes<textarea id="caption" rows="3" placeholder="Describe the voice, drum feel, bass articulation and the new arrangement."></textarea></label>
+<small>Insert a section at the cursor. Repeat chorus copies the last chorus to the end.</small>
 <div id="tags" class="row"></div>
 <textarea id="words" rows="13" aria-label="Lyrics" placeholder="[Verse]&#10;Deine Zeilen …&#10;&#10;[Chorus]&#10;Dein Refrain …"></textarea>
 <div id="structure"></div>
-<h2>03 &nbsp; Build → drop</h2>
-<p>Set the pace in 4/4. Generate with these cues or audition the effect directly on A. For a vocal lift, load a short vocal chop in B.</p>
-<div id="patterns" class="row"></div>
-<div class="grid">
-<label>First drop after bars<input id="first" type="number" value="16" min="1" max="256"></label>
-<label>Repeat every bars<input id="cycle" type="number" value="16" min="2" max="256"></label>
-<label>Build length · bars<input id="rise" type="number" value="4" min="1" max="64"></label>
-<label>Silence · beats<input id="gap" type="number" value="0.5" step="0.25" min="0" max="3"></label>
-<label>Grid offset · seconds<input id="offset" type="number" value="0" min="-20" max="60" step="0.001"></label>
-<label>Speed · %<input id="speed" type="number" value="100" min="60" max="175"></label>
-</div>
-<label>Custom drops · bars elapsed, optional<input id="drops" placeholder="16, 32, 40, 48, 56, 64"></label>
-<canvas width="900" height="156" id="curve" aria-label="Planned builds and drop positions"></canvas>
-<small id="timeline"></small>
-<div id="fx"></div>
-<label class="check"><input type="checkbox" id="cue"> Include build instructions in generation</label>
-<label class="check"><input type="checkbox" id="chop"> Pitch up a chop from B during builds</label>
-<div class="row"><button id="detect">Estimate A BPM</button><button id="preview">Hear first build</button><button id="bounce">Render A → WAV</button></div>
-<small id="fxstatus">Use the original BPM. Speed changes tempo and pitch together. Render uses no GPU.</small>
-<div id="audition"></div>
+<details><summary>How do I keep the hook with new words?</summary>
+<p>Choose <b>Parody hook</b>. Write your German verses freely and put the catchphrase under [Chorus]. Flash writes a new rhythm for the lyrics, then borrows pitch movement inside the hook. You can leave the syllable timing to Flash.</p>
+<p>Section tags guide the model. When the score lacks matching labels, Remix estimates section boundaries from line counts. Check the score details if the hook enters early.</p></details>
 </section>
 <section>
-<h2>04 &nbsp; Direction</h2>
+<h2 id="direction">02 &nbsp; Direction</h2>
 <select id="engine" aria-label="Engine">
 <option value="flash">Flash · rewrite around lyrics</option>
 <option value="style">1.5 · free timing / style only</option>
@@ -44,31 +41,88 @@
 <p id="help"></p>
 <div class="row" id="presets"></div>
 <div class="grid">
-<label>BPM<input type="number" id="bpm" min="30" max="300" placeholder="Auto"></label>
+<label>Generation BPM<input type="number" id="bpm" min="30" max="300" placeholder="Auto"></label>
 <label>Seconds<input type="number" id="seconds" min="5" max="600" placeholder="Auto"></label>
 <label>Seed<input type="number" id="seed" min="0" max="2147483640" placeholder="Random"></label>
 <label>Steps<input type="number" id="steps" value="30" min="1" max="100"></label>
 </div>
+<small>Leave seed empty for a surprise or reuse a number to compare settings. Three variations run consecutive seeds. Steps affect rendering time. More steps may sound similar.</small>
 <div id="flash">
 <div class="grid">
 <label>Listen for<select id="role"><option value="hook">Vocal melody</option><option value="riff">Instrumental riff</option></select></label>
 <label>Write to<select id="destination"><option value="main">Vocal / main</option><option value="instrument">Instrumental</option></select></label>
 <label>A start · sounding bar<input id="start" type="number" value="1" min="1"></label>
+<label>B start · sounding bar<input id="bStart" type="number" value="1" min="1"></label>
 <label>Phrase bars<input id="length" type="number" value="4" min="1" max="128"></label>
 </div>
 <label>Borrow in<select id="scope"><option value="hook">Chorus / hook / drop only</option><option value="all">All sections</option><option value="verse">Verses only</option></select></label>
 <div id="flashSliders"></div>
+<label class="check"><input type="checkbox" id="lockHook" checked> Repeat the same donor pattern on each hook</label>
+<details><summary>How does melody borrowing work?</summary>
+<p><b>Listen for</b> picks a part from the references. <b>Write to</b> chooses a part of the fresh score. Start counts only bars containing notes. Use different starts for A and B to line up two favorite phrases.</p>
+<p><b>Contour</b> moves notes toward the donor’s rise and fall while keeping the draft rhythm. <b>Chance of B</b> chooses the donor for each bar. <b>Shuffle</b> jumps within the chosen phrase. Hook repeat reuses those choices across choruses, even if their words change.</p></details>
 <label class="check"><input type="checkbox" id="review"> Pause to edit the new score before rendering</label>
 </div>
 <div id="classic" hidden>
 <label>Vocal language<select id="lang"><option value="de">German</option><option value="en">English</option><option value="unknown">Auto</option></select></label>
-<div id="audioSliders"></div>
+<div id="audioSliders"><small>Follow A controls how much of the generation follows the source. Keep A audio starts closer to the recording. Try 35% and 5% for new words, then raise them if you lose the groove.</small></div>
 </div>
 <div class="row"><button id="go">Generate</button><button id="variants">3 variations</button><button id="stop" disabled>Stop</button></div>
 <p role="status" id="status">Ready. Add a reference and a description.</p>
-<details id="editor"><summary>Score &amp; transfer details</summary><p id="stats"></p><textarea id="score" rows="9" aria-label="ABC score"></textarea><button id="render" disabled>Render this score</button></details>
-<h2>05 &nbsp; Takes</h2>
-<p>Send a take back to A or B for another pass. Download keepers before closing this tab.</p>
-<div id="takes"></div>
+<details id="editor"><summary>Score &amp; transfer details</summary><p>Change the borrowing controls and reapply them to the original draft without generating another one. This replaces manual ABC edits. Generate again to change the lyrics or recordings.</p><button id="reapply" disabled>Reapply to draft</button><p id="stats"></p><textarea id="score" rows="9" aria-label="ABC score"></textarea><button id="render" disabled>Render this score</button></details>
+</section>
+<section>
+<h2 id="builds">03 &nbsp; Build → drop</h2>
+<p>Start with A and its original BPM. Pick a pattern, listen to a build, then render the whole track locally. No AI service needed for this step.</p>
+<details><summary>Which pattern should I use?</summary>
+<p><b>Rolling 8</b> creates quick two-bar lifts. <b>Hands Up</b> uses four-bar rises every sixteen bars. <b>Staircase</b> brings the drops closer as the track intensifies. <b>Finale</b> stretches the rise over sixteen bars.</p>
+<p>Four beats make a bar here. Custom drops override the first and repeat fields. Picking a new pattern clears individual drop edits. At 150 BPM, a drop after 16 bars lands at 25.6 seconds. Offset shifts the grid to match the first kick. Speed raises pitch and tempo together.</p></details>
+<div class="row"><label>Source BPM<input type="number" id="sourceBpm" min="30" max="300" step="any" placeholder="e.g. 145"></label><button id="detect">Estimate A BPM</button></div>
+<div id="patterns" class="row"></div>
+<div class="grid">
+<label>First drop · bars elapsed<input id="first" type="number" value="16" min="1" max="256"></label>
+<label>Repeat interval · bars<input id="cycle" type="number" value="16" min="2" max="256"></label>
+<label>Build length · bars<input id="rise" type="number" value="4" min="1" max="64"></label>
+<label>Silence · beats<input id="gap" type="number" value="0.5" step="0.25" min="0" max="3"></label>
+<label>Grid offset · seconds<input id="offset" type="number" value="0" min="-20" max="60" step="0.001"></label>
+
+</div>
+<label>Custom drops · bars elapsed, optional<input id="drops" placeholder="16, 32, 40, 48, 56, 64"></label>
+<canvas width="900" height="156" id="curve" aria-label="Planned builds and drop positions"></canvas>
+<small id="timeline"></small>
+<div class="accent">
+<label>Audition a drop<select id="pick"></select></label>
+<small>Click the graph or choose a drop above. Edit only this transition below. Empty fields use the global settings.</small>
+<div class="grid">
+<label>Build · bars<input id="localRise" min="1" max="64" type="number" placeholder="Global"></label>
+<label>Break · beats<input id="localGap" min="0" max="3" step="0.25" type="number" placeholder="Global"></label>
+<label>Intensity · %<input id="localAmount" min="0" max="100" type="number" placeholder="Climb"></label>
+<button id="resetDrop">Reset this drop</button></div>
+<small id="dropNote" role="status"></small>
+</div>
+<div class="row"><button id="preview">Hear selected build</button><button id="dry">Hear original at speed</button><button id="bounce">Render A + builds → WAV</button></div>
+<small id="fxstatus">Use the original BPM. Speed changes tempo and pitch together. Render uses no GPU.</small>
+<a class="download" id="buildDownload" hidden>↓ Download rendered WAV</a><div id="audition"></div>
+<div id="fx"></div>
+<details><summary>What do these effects do?</summary>
+<p><b>Climb</b> makes the early builds gentler and later ones stronger. At zero, every build has equal power. <b>Pump</b> dips the volume after each beat. <b>Bass cut</b> removes low end during the rise so it returns at the drop.</p>
+<p><b>Noise sweep</b> adds a rising wash and percussion that doubles in speed. The break silences the whole mix. Pitching up B repeats a slice of the actual recording, so a clean, isolated voice works best.</p></details>
+<label class="check"><input type="checkbox" id="cue"> Include build instructions in generation</label>
+<label class="check"><input type="checkbox" id="chop"> Pitch up a chop from B during builds</label>
+<div class="grid" id="chopOptions" hidden><label>B start · seconds<input type="number" min="0" step="0.01" id="chopStart" value="0"></label>
+<label>Pitch rise · semitones<input type="number" min="0" max="24" id="semitones" value="12"></label>
+<label>Chop level · %<input type="number" min="0" max="100" id="volume" value="55"></label><button id="markB">Use B playback position</button></div>
+<small>Generation cues are suggestions. The WAV pass applies the drop map to A. Intensity scales the lift, while the break has its own length. Send a generated take to A to process it.</small>
+</section>
+<section>
+<h2>04 &nbsp; Saved settings</h2>
+<p>Save a setup in this browser. It keeps your lyrics, controls and drop edits. Reload the audio files separately.</p>
+<div class="row"><input id="recipeName" aria-label="Setup name" maxlength="64" placeholder="e.g. German hook at 150"><button id="saveRecipe">Save new</button></div>
+<select id="recipes" aria-label="Saved setups"></select>
+<div class="row"><button id="loadRecipe">Load settings</button><button id="deleteRecipe">Delete</button></div>
+<small id="recipeNote" role="status"></small>
+<h2 id="results">05 &nbsp; Takes</h2>
+<p>Send a take back to A or B for another pass. Use Download on any take, or Download latest take at the top. Save keepers before closing this tab.</p>
+<small>Restore recalls the settings and references for a take. It replaces the current inputs. Download saves audio.</small><div id="takes"></div>
 </section>
 </main><script src="build.js"></script><script src="app.js"></script></html>

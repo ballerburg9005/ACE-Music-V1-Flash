@@ -13,11 +13,14 @@ function schedule(p, seconds) {
   for(const d of drops) {
     const end=d*bar+(+p.offset);
     if(end<=0 || end>=seconds) continue;
-    const start=Math.max(result.length?result.at(-1).end+bar/4:0,end-p.rise*bar);
-    if(end-start<=p.gap*bar/4+0.02) throw Error("Drops too close for this break.");
-    result.push({start,end,bar:d});
+    const edit=p.overrides?.[d] || {};
+    const rise=edit.rise ?? +p.rise;
+    const gap=edit.gap ?? +p.gap;
+    const start=Math.max(result.length?result.at(-1).end+bar/4:0,end-rise*bar);
+    if(end-start<=gap*bar/4+0.02) throw Error("Drops too close for this break.");
+    result.push({start,end,bar:d,gap,amount:edit.amount});
   }
-  return result.map((item,i)=>({...item,amount:1-p.ladder/100*(1-(i+1)/result.length)}));
+  return result.map((item,i)=>({...item,amount:item.amount ?? 1-p.ladder/100*(1-(i+1)/result.length)}));
 }
 
 // Onset-envelope autocorrelation for steady four-on-the-floor material.
@@ -69,11 +72,13 @@ function kernel(speed) {
 
 function bounce({channels,rate,p,clip,preview}) {
   const source=channels[0], speed=p.speed/100, beat=60/p.bpm;
-  const map=schedule(p,source.length/rate);
-  if(!map.length) throw Error("First drop falls outside A. Reduce the first bar count.");
-  const from=preview?Math.max(0,map[0].start-beat*2):0;
-  const until=preview?Math.min(source.length/rate,map[0].end+beat*6):source.length/rate;
-  const count=Math.floor((until-from)*rate/speed);
+  if(!(speed>=0.6 && speed<=3)) throw Error("Tape speed must be 60–300%.");
+  const map=p.tapeOnly?[]:schedule(p,source.length/rate);
+  if(!map.length && !p.tapeOnly) throw Error("First drop falls outside A. Reduce the first bar count.");
+  const selected=map.find(d=>d.bar===Number(p.pick)) || map[0];
+  const from=preview?Math.max(0,selected.start-beat*2):0;
+  const until=preview?Math.min(source.length/rate,selected.end+beat*6):source.length/rate;
+  const count=Math.floor((preview?(until-from)*rate:source.length)/speed);
   const out=new ArrayBuffer(44+count*6), view=new DataView(out);
   function tag(i,t){for(const ch of t) view.setUint8(i++,ch.charCodeAt(0));}
   function u32(i,n){view.setUint32(i,n,true);}
@@ -90,6 +95,19 @@ function bounce({channels,rate,p,clip,preview}) {
     for(let k=0;k<32;k++) v+=h[k]*(x[base+k-15]||0);
     return v;
   }
+  function write(i,ch,v){
+    const q=Math.round(Math.max(-1,Math.min(1,v))*8388607), j=44+i*6+ch*3;
+    view.setUint8(j,q);view.setUint8(j+1,q>>8);view.setUint8(j+2,q>>16);
+  }
+  if(p.tapeOnly || p.dry){
+    for(let i=0;i<count;i++){
+      const pos=from*rate+i*speed;
+      const left=read(source,pos);
+      write(i,0,left);
+      write(i,1,channels[1]?read(channels[1],pos):left);
+    }
+    return out;
+  }
   if(clip){
     while(clipStart<clip.length && Math.abs(clip[clipStart])<0.025) clipStart++;
     if(clipStart===clip.length) throw Error("B is silent.");
@@ -103,12 +121,12 @@ function bounce({channels,rate,p,clip,preview}) {
     while(n<map.length && t>=map[n].end) n++;
     const next=map[n], building=next && t>=next.start;
     const timeLeft=building?next.end-t:0;
-    const gap=p.gap*beat;
+    const gap=building?next.gap*beat:0;
     const progress=building?Math.min(1,(t-next.start)/(next.end-gap-next.start)):0;
     const rise=building?progress*next.amount:0;
     const since=n?t-map[n-1].end:Infinity;
     const fade=building && gap>0?Math.min(1,Math.max(0,(timeLeft-gap)/0.012))
-      :gap>0?Math.min(1,since/0.003):1;
+      :n && map[n-1].gap>0?Math.min(1,since/0.003):1;
     const phase=((t-p.offset)/beat%1+1)%1;
     const pump=1-p.pump/100*(0.35+0.65*rise)*Math.sin(Math.PI*Math.min(1,phase*2))**2;
     if(!(i%32)){
@@ -122,8 +140,8 @@ function bounce({channels,rate,p,clip,preview}) {
     const roll=(period-timeLeft%period)%period;
     let extra=rise*rise*p.riser/100*(0.13*hiss+0.16*noise*Math.exp(-roll*75));
     if(clip && building) {
-      const pos=clipStart+roll*rate*2**progress;
-      if(pos<clip.length-1) extra+=sample(clip,pos)*rise*0.55*
+      const pos=clipStart+roll*rate*2**(progress*(p.semitones??12)/12);
+      if(pos<clip.length-1) extra+=sample(clip,pos)*rise*((p.volume??55)/100)*
         Math.min(1,roll/0.004,(period-roll)/0.005,(clip.length-pos)/rate/0.005);
     }
     const filter=rise*p.filter/100;
@@ -132,8 +150,7 @@ function bounce({channels,rate,p,clip,preview}) {
       lp[ch]+=alpha*(x-lp[ch]);
       let v=((x-filter*lp[ch])*pump+extra)*fade;
       if(Math.abs(v)>.94) v=Math.sign(v)*(.94+.06*Math.tanh((Math.abs(v)-.94)/.06));
-      const q=Math.round(v*8388607), j=44+i*6+ch*3;
-      view.setUint8(j,q);view.setUint8(j+1,q>>8);view.setUint8(j+2,q>>16);
+      write(i,ch,v);
     }
   }
   return out;

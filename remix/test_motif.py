@@ -29,6 +29,13 @@ class TestRemix(unittest.TestCase):
         self.assertTrue(result['estimated'])
         self.assertTrue(result['abc'].endswith('C2D2E4|C2E2G4|'))
 
+    def test_repeat_and_donor_offset(self):
+        draft = HEADER + ("% Chorus\nC2D2E4|\n% Verse\nC2D2E4|\n" * 3)
+        result = remix(draft=draft, blend=100, bStart=2, b=HEADER+"CDE|CAF|")
+        self.assertEqual(result["abc"].count("C2A2F4|"), 3)
+        result = remix(draft=draft, blend=50, shuffle=100, lockHook=True)
+        self.assertIn(result["changed"], ([3,0],[0,3]))
+
     def test_zero(self):
         self.assertEqual(remix(strength=0)['abc'], DRAFT)
 

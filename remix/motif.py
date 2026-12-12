@@ -69,7 +69,10 @@ def transform(data):
     if start < 0 or start >= len(a) or count < 1:
         raise ValueError(f"Reference A has {len(a)} nonempty melody bars. Adjust the start.")
     a = a[start:start + count]
-    b = b[:count] if data.get("b") else a
+    b_start = int(data.get("bStart") or 1) - 1
+    if data.get("b") and not 0 <= b_start < len(b):
+        raise ValueError(f"Reference B has {len(b)} sounding bars. Adjust B start.")
+    b = b[b_start:b_start + count] if data.get("b") else a
     edits, used, eligible = {}, [0, 0], 0
     target_voices = {v for _, v, _, _, bar in bars(data["draft"]) if notes(bar)}
     if not target_voices:
@@ -81,7 +84,8 @@ def transform(data):
             raise ValueError("No instrumental voice in this draft. Choose vocal / main.")
     rows = [row for row in bars(data["draft"]) if row[1] == target]
     scope = data["scope"]
-    marker = r"(?<!pre[ -])(?<!pre)(?:chorus|hook|refrain|drop)" if scope == "hook" else r"verse|strophe"
+    hook = r"(?<!pre[ -])(?<!pre)(?:chorus|hook|refrain|drop)"
+    marker = hook if scope == "hook" else r"verse|strophe"
     estimated = scope != "all" and not any(re.search(marker, r[2]) for r in rows)
     labels = []
     if estimated:
@@ -103,13 +107,17 @@ def transform(data):
         positions = notes(bar)
         if len(positions) < 2:
             continue
-        which = int(bool(data.get("b")) and rng.random() < data["blend"] / 100)
+        # Key choices to the bar within a hook, independent of verse lengths.
+        chooser = rng
+        if data.get("lockHook") and re.search(hook, section):
+            chooser = random.Random(f"{data['seed']}:hook:{phase}")
+        which = int(bool(data.get("b")) and chooser.random() < data["blend"] / 100)
         source = (a, b)[which]
         index = phase % len(source)
         phase += 1
         eligible += 1
-        if rng.random() < data["shuffle"] / 100:
-            index = rng.randrange(len(source))
+        if chooser.random() < data["shuffle"] / 100:
+            index = chooser.randrange(len(source))
         melody = source[index]
         anchor = pitch(positions[0][0])
         changed = False
