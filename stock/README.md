@@ -17,3 +17,9 @@ Run `bash stock/launch.sh` from the checkout. Defaults to /mnt/2/ACE-Flash. Set 
 Use `bash stock/launch.sh --check` for version, disk space and hardware checks without starting the service. If you have a known-good executable backed up as .local/bin/acemusic.original, use `bash stock/launch.sh --original` to try that file in place without overwriting anything. Do not run two copies at once. A successful check does not test model loading.
 
 Run `python -m unittest discover -s stock` from the repository root. The form test needs Playwright, Chromium on PATH and PyYAML.
+
+### Recover from the previous DiT binary edit
+
+Stop the service and run python3 stock/recover.py from the checkout. It checks the installed executable byte for byte against the known erroneous edit of the original backup. It refuses unrelated files. It tests a copy of the backup with --version, keeps the damaged executable in a separate directory, then replaces the installed executable with a fresh copy of the backup. No models, environments or songs are changed.
+
+Use the updated bookmark or userscript to select **Default to 30 DiT steps** independently of the sampling toggle. Replace an older bookmark by dragging the new one from bookmark.html. The preference applies when this browser script runs with the normal 15-step default.

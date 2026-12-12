@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ACE Music Flash • Dancecore
 // @namespace    ballerburg9005/ACE-Music-V1-Flash
-// @version      1.0
+// @version      1.1
 // @description  Reversible Music sampling experiment for the stock ACE Music page.
 // @match        http://127.0.0.1:23765/*
 // @match        http://localhost:23765/*
@@ -47,6 +47,24 @@
   const info = document.createElement("div");
   info.setAttribute("role","status");
   box.append(toggle,note,info);
+  const steps = form.elements.namedItem("steps");
+  if(steps){
+    const label=document.createElement("label");
+    const check=document.createElement("input");
+    check.type="checkbox";
+    check.id="dancecore-steps";
+    const key="ace.dancecore.steps30";
+    try { check.checked=localStorage.getItem(key)==="yes"; } catch {}
+    if(check.checked && steps.value==="15") steps.value="30";
+    check.onchange=()=>{
+      try { localStorage.setItem(key,check.checked?"yes":"no"); } catch {}
+      if(check.checked) steps.value="30";
+      else if(steps.value==="30") steps.value="15";
+      steps.dispatchEvent(new Event("input",{bubbles:true}));
+    };
+    label.append(check," Default to 30 DiT steps in this browser");
+    box.append(label);
+  }
   group.after(box);
   let saved = null;
   function paint(){

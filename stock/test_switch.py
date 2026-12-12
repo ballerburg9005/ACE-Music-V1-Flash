@@ -59,6 +59,10 @@ echo "$@"
             }""", SAMPLING_DEFAULTS)
             def values():
                 return validate_sampling(page.evaluate("Object.fromEntries(new FormData(document.forms[0]))"))
+            page.check("#dancecore-steps")
+            self.assertEqual(page.input_value('[name="steps"]'),"30")
+            page.uncheck("#dancecore-steps")
+            self.assertEqual(page.input_value('[name="steps"]'),"15")
             page.click("#dancecore-switch")
             expected = validate_sampling({"sampling.music.penalty":"1.15"})
             self.assertEqual(values(), expected)
