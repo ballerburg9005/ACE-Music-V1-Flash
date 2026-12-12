@@ -49,6 +49,23 @@ class ScriptedLM(LMStages):
 
 
 class PromptTest(unittest.TestCase):
+    def test_preserve_sound_in_plan_and_audio(self):
+        caption = 'Bright synth: "big" & dry. Über bass.'
+        for score in ["", "X:1\nK:C\nCDEF|"]:
+            lm, events = ScriptedLM(), []
+            options = validate_options({"caption":"[Keep sound] "+caption, "lyrics":"[Verse]\nHallo",
+                                        "score":score, "bpm":130, "abc":False})
+            with TemporaryDirectory() as path:
+                lm.run({"options":options,"cancel":str(Path(path)/"cancel")},
+                       lambda event, **v: events.append((event,v)))
+            result = next(v for e,v in events if e=="metadata")
+            self.assertEqual(result["condition"]["caption"], caption)
+            self.assertEqual(result["metadata"]["caption"], caption)
+            self.assertEqual(result["condition"]["bpm"], 130)
+            self.assertNotIn("[Keep sound]",lm.prompts[-1])
+            self.assertNotIn("caption: A song",lm.prompts[-1])
+            self.assertIn("Bright synth",lm.prompts[-1])
+
     def test_requested_values_set_the_plan(self):
         lm, events = ScriptedLM(), []
         options = validate_options(

@@ -319,7 +319,13 @@ class LMStages:
         # Songs saved before sampling became adjustable carry none: they used the defaults.
         self.sampling = o.get("sampling") or SAMPLING_DEFAULTS
         seed = o["seed"]
-        user = contract.prepare_user_prompt(o["caption"], o["lyrics"])
+        # The UI marks opted-in requests in the caption so saved jobs retain
+        # the choice through the stock service's options whitelist.
+        caption = o["caption"]
+        exact = caption.startswith("[Keep sound] ") and bool(caption[13:].strip())
+        if exact:
+            caption = caption[13:].strip()
+        user = contract.prepare_user_prompt(caption, o["lyrics"])
         chat = contract.build_chat_prompt(user + f"\n\n# Reference\nnone\nuse_abc: {str(o['abc']).lower()}")
         state = job.get("state") or {"stage": "plan", "prefix": self.encode(chat), "ids": [], "music_tokens": []}
         # Recompute on resume as well: older sessions stored the planner's estimate as a limit.
@@ -471,6 +477,12 @@ class LMStages:
                             state["ids"] = self.encode(forced)
                             emit("checkpoint", state=state)
                             continue
+                        if exact:
+                            # Quote the full text as a single YAML scalar. The newline
+                            # also separates the next field after a block scalar.
+                            plan = contract.replace_cot_field(
+                                plan, "caption", json.dumps(caption, ensure_ascii=False) + "\n"
+                            )
                         meta = contract.parse_cot_metadata(plan)
                         if "duration" in given:
                             # The plan holds the requested length as written; the 30-second floor of
@@ -503,7 +515,7 @@ class LMStages:
                         "timesignature": meta.get("timesignature"),
                         "keyscale": meta.get("keyscale"),
                         "vocal_language": meta.get("language"),
-                        "caption_source": "cot" if meta.get("caption") else "user_input",
+                        "caption_source": "cot" if not exact and meta.get("caption") else "user_input",
                     }
                     state.update(
                         plan=plan,

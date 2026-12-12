@@ -19,18 +19,21 @@ ROUTES = {
 
 
 class Handler(BaseHTTPRequestHandler):
+    flash_port = 23765
+    frame_ancestors = "'none'"
+
     def reply(self, status, content, kind="application/json"):
         self.send_response(status)
         self.send_header("Content-Type", kind)
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'self'; media-src 'self' blob:; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'self'; media-src 'self' blob:; frame-ancestors " + self.frame_ancestors)
         self.send_header("Content-Length", str(len(content)))
         self.end_headers()
         self.wfile.write(content)
 
     def do_GET(self):
-        origin = f"http://{HOST}:{PORT}"
+        origin = f"http://{HOST}:{self.server.server_port}"
         if self.headers.get("Host") != origin[7:] or self.headers.get("Origin", origin) != origin:
             return self.send_error(403)
         path = urlsplit(self.path).path
@@ -51,7 +54,7 @@ class Handler(BaseHTTPRequestHandler):
             if not re.fullmatch(ROUTES[self.command], path):
                 return self.send_error(404)
             service, endpoint = self.path[1:].split("/", 1)
-            port = 23765 if service == "flash" else 8001
+            port = self.flash_port if service == "flash" else 8001
             headers = {k: self.headers[k] for k in ("Content-Type", "X-Filename", "X-Workspace") if k in self.headers}
             conn = http.client.HTTPConnection(HOST, port, timeout=900)
             try:

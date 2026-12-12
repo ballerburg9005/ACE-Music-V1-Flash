@@ -1,10 +1,18 @@
-# Stock Flash tools
+# Flash with Remix and Dancecore
 
-These work with the installed ACE Music V1 Flash UI. No server patch, proxy, new models or Python environment.
+Stop any existing Flash service. Keep both directories. ACE-Flash holds the installed runtime, models and songs. ACE-Remix contains the launcher and controls.
 
-## Dancecore experiment
+```sh
+cd /mnt/2/ACE-Remix && git pull --ff-only && bash stock/launch.sh
+```
 
-Open bookmark.html locally from this folder. Drag **ACE Dancecore** to your bookmarks toolbar. With the stock page open, use the bookmark to open Advanced settings and add the switch. After a refresh, use the bookmark again. Alternatively install dancecore.user.js in a userscript manager for automatic insertion on the stock loopback address.
+Open http://127.0.0.1:23765/ and hard-refresh once. Ignore the internal port printed by the Rust service. No bookmarklet, separate studio process or Conda activation is needed. Disable any old Dancecore userscript. New compositions default to 30 editable DiT steps. Warmup and recalled settings can still show 15. Use Remix to load the selected song into A or B. Legacy ACE-Step generation requires its own service.
+
+## Dancecore
+
+Enter lyrics first or leave them blank for an instrumental. Turn on Dancecore and pick Supersaw anthem, Rubber donk or Rave siren. The preset replaces the description and sets 130 BPM in 4/4. You can edit it or undo the preset. Switching off Dancecore alone changes sampling.
+
+On a matching managed Flash installation, presets also enable Keep exact sound prompt. This sends the editable description through planning to music and audio generation. It cannot guarantee an instrument or timing. A compatible worker uses the checkout's LM code in the installed runtime. To use the original planner, run `ACE_STOCK_LM=1 bash stock/launch.sh`. Unrecognized installations use the original planner automatically.
 
 Try the same caption, lyrics, duration and seed twice. Change only the switch. Music uses 1.15 instead of the stock 1.20 repetition penalty, retaining the existing window (50 by default). This modestly reduces suppression of recent token repeats. It may help a riff recur or make loops worse. Listen for repeated stutters and a static arrangement. It cannot force a genre, a regular kick, or specific transitions. The Music stage is skipped when you generate only a score. Repetition control is disabled at zero window.
 
@@ -21,5 +29,3 @@ Run `python -m unittest discover -s stock` from the repository root. The form te
 ### Recover from the previous DiT binary edit
 
 Stop the service and run python3 stock/recover.py from the checkout. It checks the installed executable byte for byte against the known erroneous edit of the original backup. It refuses unrelated files. It tests a copy of the backup with --version, keeps the damaged executable in a separate directory, then replaces the installed executable with a fresh copy of the backup. No models, environments or songs are changed.
-
-Use the updated bookmark or userscript to select **Default to 30 DiT steps** independently of the sampling toggle. Replace an older bookmark by dragging the new one from bookmark.html. The preference applies when this browser script runs with the normal 15-step default.

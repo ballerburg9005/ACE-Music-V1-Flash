@@ -48,7 +48,7 @@
   info.setAttribute("role","status");
   box.append(toggle,note,info);
   const steps = form.elements.namedItem("steps");
-  if(steps){
+  if(steps && steps.defaultValue!=="30"){
     const label=document.createElement("label");
     const check=document.createElement("input");
     check.type="checkbox";

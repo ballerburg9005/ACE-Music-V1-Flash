@@ -1,6 +1,8 @@
 # Remix for ACE Music
 
-Run `python3 remix/studio.py` from the repo and open http://127.0.0.1:23880 in a current Firefox or Chromium. Only the Python standard library is required. No Rust rebuild, changes to the installed binary, additional weights or new Python environment. Uses the default local ports. Keep this terminal running.
+For the integrated interface, [launch Flash](../stock/README.md) and click **Remix** at http://127.0.0.1:23765/.
+
+For standalone use, run `python3 remix/studio.py` from the repo and open http://127.0.0.1:23880 in a current Firefox or Chromium. Only the Python standard library is required. No Rust rebuild, changes to the installed binary, additional weights or new Python environment. Uses the default local ports. Keep this terminal running.
 
 ## Start with an existing recording
 

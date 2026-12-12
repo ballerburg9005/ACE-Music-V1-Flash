@@ -510,7 +510,7 @@ async function processAudio(action) {
     const input=await decode(a);
     const channels=Array.from({length:Math.min(2,input.numberOfChannels)},(_,i)=>input.getChannelData(i).slice());
     const clip=!detect && !p.dry && p.chop?(await decode(b)).getChannelData(0).slice(Math.round(p.chopStart*48000),Math.round(p.chopStart*48000)+48000*15):null;
-    worker=new Worker("/build.js");
+    worker=new Worker("build.js");
     message.textContent=detect?"Finding the pulse…":"Rendering stereo WAV…";
     const result=await new Promise((resolve,reject)=>{
       worker.onmessage=e=>resolve(e.data);
@@ -589,3 +589,26 @@ $("deleteRecipe").onclick=()=>withRecipes(entries=>{
   listRecipes(entries);$("recipeNote").textContent="Deleted saved setup.";
 });
 withRecipes(listRecipes);
+
+// The integrated launcher serves this frame on the same local origin as Flash.
+if(window.parent!==window){
+  window.remixBridge={
+    write(input){
+      $("caption").value=input.caption;
+      words.value=input.lyrics;
+      $("bpm").value=input.bpm;
+      $("seconds").value=input.duration;
+      $("seed").value=input.seed==="-1"?"":input.seed;
+      if($("engine").value==="flash") $("steps").value=input.steps||30;
+      sections();draw();
+    },
+    read(){return {caption:$("caption").value,lyrics:words.value};},
+    async load(key,id,name){
+      if(!/^[a-f0-9]{32}$/.test(id)) throw Error("Select a finished Flash song first.");
+      const item={name,id};
+      await audio(item);
+      select(key,item);
+      $("decks").scrollIntoView({block:"start"});
+    }
+  };
+}
