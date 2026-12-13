@@ -68,7 +68,7 @@ class Unified(Handler):
             return super().do_GET()
         if path.startswith(("/flash/", "/ace/")) or path == "/motif":
             return super().do_GET()
-        if path in ("/player.js", "/worklet.js"):
+        if path in ("/app.js", "/player.js", "/worklet.js"):
             return self.reply(200, (HERE.parent / "src/web" / path[1:]).read_bytes(),
                               "text/javascript; charset=utf-8")
         scripts = {"/extras/dancecore.js":"dancecore.user.js", "/extras/toolbar.js":"toolbar.js"}

@@ -757,6 +757,7 @@ for(const [id,key] of [["song-caption","caption"],["song-lyrics","lyrics"]]) {
 async function consume(event, version, token) {
   if (event.event==="status") {
     version.status=event.status;
+    if (event.status!=="running") player.releaseBuffer();
     changeState(event.status);
     // A song that ended or paused before its first window was complete plays what it has.
     if (autoplay&&event.status!=="running"&&player.frontier>0) { autoplay=false; player.toggle(); }
@@ -834,7 +835,10 @@ async function consume(event, version, token) {
       if (token!==epoch) return;
       player.append(start,end,values);
       showAudio(player.state,player.position,player.frontier);
-      if(autoplay&&startsPlayback(event,windowDecoded,end===event.end)) { autoplay=false; await player.toggle(); }
+      if(autoplay&&startsPlayback(event,windowDecoded,end===event.end)) {
+        autoplay=false;
+        if(!player.requested) await player.toggle(!event.retained);
+      }
     }
     if (!event.retained) mark("audio_playable");
   }

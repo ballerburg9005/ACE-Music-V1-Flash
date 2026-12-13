@@ -43,6 +43,12 @@ export class AudioPlayer {
           speed.addEventListener("input", update);
           update();
         }
+        const buffer = document.getElementById("ace-buffer");
+        if (buffer) {
+          const update = () => this.node.port.postMessage({kind:"buffer", seconds:Number(buffer.value)});
+          buffer.addEventListener("change", update);
+          update();
+        }
         const gain = this.context.createGain();
         gain.gain.value = this.playbackGain;
         // What is heard also goes to an analyser, for the visual pulse of the play bar.
@@ -58,6 +64,12 @@ export class AudioPlayer {
           this.position = data.position / 48000;
           if (data.state === "ended") this.requested = false;
           this.onPosition(data.state, this.position, this.frontier);
+          const status = document.getElementById("ace-buffer-status");
+          if (status) {
+            const label = data.wait === Infinity ? "full song" : data.wait+"s";
+            const text = data.wait ? Math.floor(data.ahead)+"s / "+label : "";
+            if (status.textContent !== text) status.textContent = text;
+          }
           this.draw();
         };
         this.data.forEach((chunk) => this.node.port.postMessage(chunk, [chunk.samples.buffer]));
@@ -74,11 +86,14 @@ export class AudioPlayer {
     this.analyser.getByteFrequencyData(this.spectrum);
     return (this.spectrum[1] + this.spectrum[2] + this.spectrum[3] + this.spectrum[4]) / (4 * 255);
   }
-  async toggle() {
+  releaseBuffer() {
+    this.node?.port.postMessage({kind:"release"});
+  }
+  async toggle(stream=false) {
     await this.initialize();
     this.requested = !this.requested;
     if (this.requested && this.finished && this.position >= this.frontier) this.seek(0);
-    this.node.port.postMessage({kind:"play", value:this.requested});
+    this.node.port.postMessage({kind:"play", value:this.requested, stream});
   }
   async replay() {
     await this.initialize();

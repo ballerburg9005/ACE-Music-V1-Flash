@@ -10,7 +10,7 @@ Open http://127.0.0.1:23765/ and hard-refresh once. Ignore the internal port pri
 
 ## Tape playback
 
-Use Tape next to the bottom play button for 100–300% playback. Pitch rises with speed. Click the percentage to return to 100%. Streaming may pause if playback catches up with generation. Downloads remain at the original speed. For a sped-up WAV open Remix, load the current song into A and use the tape export.
+Use Tape next to the bottom play button for 100–300% playback. Pitch rises with speed. Click the percentage to return to 100%. The browser remembers tape speed and buffer settings. Live autoplay queues 90 seconds of listening time before starting and after a stall. At 170% this needs 153 seconds of source audio, at 250% it needs 225. Choose Full song to wait until generation finishes, or Off to start at the first complete decoder window. A finite buffer can still empty if generation is slow. Manual play and stored recordings bypass the initial queue. Downloads remain at the original speed. For a sped-up WAV open Remix, load the current song into A and use the tape export.
 
 ## Dancecore
 
@@ -18,7 +18,7 @@ A fresh Dancecore preset targets seven minutes (3:30 at double speed). Choose 6,
 
 For audible edits on an existing song, open Remix, send the current song to A and select Switchback under Build → drop. Check the source tempo and offset. Preview a transition and render the WAV. These edits only affect the Remix render.
 
-Happy & silly starts enabled for the synth presets. It adds a visible prompt about bouncy synth hops, comic pitch scoops and a sunny chorus. Original BANGER loads the original 130 BPM description verbatim and unchecks the bias. Check it again to hear a more playful interpretation. The bias is a prompt suggestion and leaves the model weights and key setting alone.
+Afterhours adds late-night club cues. Supersaw anthem cycles through three lead and bass arrangements. The vocal version requests a smoky low alto and gravelly MC. Tape speed raises both voices, especially above 200%. Original BANGER preserves the original description and unchecks the bias. Use New lyrics for fresh English or German club lines. Clear old drafts first if they came from a previous session.
 
 Leave lyrics blank for an editable English template draft. Select Deutsch for German lyrics or Instrumental when empty to skip generation. New lyrics changes the hook and verses. Edited words are protected. Turn on Dancecore and pick Supersaw anthem, Rubber donk or Rave siren. The preset replaces the description and sets 130 BPM in 4/4. You can edit it or undo the preset. Switching off Dancecore alone changes sampling.
 

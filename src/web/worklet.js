@@ -10,6 +10,9 @@ class StreamPlayer extends AudioWorkletProcessor {
     this.cursor = 0;
     this.report = 0;
     this.speed = 1;
+    this.bufferSeconds = 0;
+    this.live = false;
+    this.waiting = false;
     this.filter = new Float32Array(128 * 32);
     this.port.onmessage = ({data}) => {
       if (data.kind === "speed" && Number.isFinite(data.value)) {
@@ -22,7 +25,18 @@ class StreamPlayer extends AudioWorkletProcessor {
         this.chunks = data.chunks;
         this.cursor = 0;
       }
-      if (data.kind === "play") this.play = data.value;
+      if (data.kind === "buffer") {
+        this.bufferSeconds = data.seconds;
+        if (this.live && data.seconds === Infinity) this.waiting = true;
+      }
+      if (data.kind === "play") {
+        this.play = data.value;
+        this.live = !!data.stream;
+        this.waiting = this.live;
+      }
+      if (data.kind === "seek" || data.kind === "release" || data.kind === "end" || data.kind === "reset") {
+        this.waiting = this.live = false;
+      }
       if (data.kind === "seek") { this.position = data.position; this.cursor = 0; }
       if (data.kind === "end") this.finished = true;
       if (data.kind === "reset") {
@@ -80,17 +94,24 @@ class StreamPlayer extends AudioWorkletProcessor {
     let state = this.play ? "buffering" : atEnd ? "ended" : "paused";
     const stride = this.speed * 48000 / sampleRate;
     const end = this.chunks.at(-1)?.end ?? 0;
-    if (this.play) {
+    // Count listening seconds, so 2x playback needs twice the source audio.
+    const ahead = Math.max(0, end - this.position) / (48000 * this.speed);
+    if (this.finished || ahead >= this.bufferSeconds) this.waiting = false;
+    if (this.play && !this.waiting) {
       for (let i = 0; i < channels[0].length; i++) {
         const frame = Math.floor(this.position);
         const left = this.sample(frame, 0);
         if (left === undefined) {
           state = this.finished ? "ended" : "buffering";
           if (this.finished) this.play = false;
+          else this.waiting = this.live;
           break;
         }
         if (this.speed > 1) {
-          if (!this.finished && frame + 16 >= end) break;
+          if (!this.finished && frame + 16 >= end) {
+            this.waiting = this.live;
+            break;
+          }
           this.tapeFrame(frame, channels, i);
         } else {
           for (let c = 0; c < channels.length; c++) channels[c][i] = this.sample(frame, Math.min(c, 1));
@@ -101,7 +122,7 @@ class StreamPlayer extends AudioWorkletProcessor {
       }
     }
     if (state !== this.state || ++this.report >= 12) {
-      this.port.postMessage({state, position: this.position});
+      this.port.postMessage({state, position: this.position, ahead, wait:this.waiting ? this.bufferSeconds : 0});
       this.state = state; this.report = 0;
     }
     return true;
