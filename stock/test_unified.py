@@ -116,10 +116,19 @@ class TestUnified(unittest.TestCase):
             self.assertEqual(speed.input_value(),"100")
             page.click("#ace-integrated button:nth-child(2)")
             self.assertEqual(page.input_value('[name="sampling.music.penalty"]'),"1.15")
+            aligned=page.eval_on_selector_all('#ace-sound label input[type="checkbox"]',"""boxes=>boxes.map(box=>{
+              const range=document.createRange();
+              range.selectNodeContents(box.parentNode.lastChild);
+              const text=range.getClientRects()[0], b=box.getBoundingClientRect();
+              return text.left>=b.right && Math.abs(text.top-b.top)<6;
+            })""")
+            self.assertEqual(aligned,[True]*6)
             page.fill('[name="caption"]',"Hands Up")
             lyrics='[name="lyrics"]'
             preset=page.get_by_role("button",name="Supersaw anthem")
             preset.click()
+            self.assertIn("Supersaw anthem · 1/3",page.inner_text("#ace-current-sound"))
+            self.assertEqual(page.inner_text('#ace-patches button[aria-pressed=true]'),"Supersaw anthem")
             first=page.input_value(lyrics)
             self.assertIn("[Verse]",first)
             self.assertEqual(page.input_value('[name="duration"]'),"420")
@@ -129,6 +138,7 @@ class TestUnified(unittest.TestCase):
             self.assertNotIn("[Break]",first)
             self.assertIn("[Chant]",first)
             page.get_by_role("button",name="Juno + 303").click()
+            self.assertEqual(page.inner_text('#ace-patches button[aria-pressed=true]'),"Juno + 303")
             acid=page.input_value('[name="caption"]')
             for cue in ("Juno-106","TB-303","Continuous kick","rave lead"):
                 self.assertIn(cue,acid)
@@ -204,6 +214,30 @@ class TestUnified(unittest.TestCase):
             self.assertIn("gravelly male MC",payload["caption"])
             preset.click()
             self.assertNotEqual(page.input_value('[name="caption"]'),payload["caption"].removeprefix("[Keep sound] "))
+            request="""el=>{const v=Object.fromEntries(new FormData(el));
+              try{window.applyTranceScore(v);return v}catch(e){return {error:e.message}}}"""
+            # The generated preset can shrink before a single custom lyric changes.
+            available=4096-len(page.input_value('[name="caption"]'))
+            custom="ü"*(available+80)
+            page.fill(lyrics,custom)
+            job=page.eval_on_selector("#form",request)
+            self.assertEqual(job["lyrics"],custom)
+            self.assertLessEqual(len(job["caption"])+len(job["lyrics"]),4096)
+            self.assertIn("Auto-fit",page.inner_text("#ace-budget"))
+            page.fill('[name="caption"]',"Custom")
+            self.assertIn("Edited from",page.inner_text("#ace-current-sound"))
+            page.fill(lyrics,"🔥"*4000)
+            self.assertNotIn("error",page.eval_on_selector("#form",request))
+            oversized="ä"*4100
+            page.fill(lyrics,oversized)
+            self.assertIn("exceed",page.eval_on_selector("#form",request)["error"])
+            self.assertEqual(page.input_value(lyrics),oversized)
+            repeated="[Chorus]\nOne\nTwo\nOne\nTwo\n\n"*200
+            page.eval_on_selector(lyrics,"(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}",repeated)
+            page.get_by_role("button",name="Fit text",exact=True).click()
+            self.assertLess(len(page.input_value(lyrics)),len(repeated))
+            page.get_by_role("button",name="Undo fit",exact=True).click()
+            self.assertEqual(page.input_value(lyrics),repeated)
             page.fill(lyrics,"[Chorus]\nMy own words")
             reroll.click()
             page.get_by_role("button",name="Undo preset").click()

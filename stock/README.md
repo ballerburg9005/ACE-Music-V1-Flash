@@ -53,3 +53,9 @@ The first lead plays alone, a syncopated answer enters after a quarter of the bu
 Drumless asks Flash for a pulsing arrangement with no percussion. Its wording is applied at submission. Model adherence varies. **Render synth WAV** runs separately in a browser worker and always produces only the synth parts at source speed. It uses detuned saw and pulse waves, resonant filtering, stereo modulation, echo and quarter-note volume ducking. This is an original synth arrangement, independent of the generated song. Click the resulting download link or use the audio preview. Seven minutes at 48 kHz stereo, 16-bit uses about 81 MB.
 
 Run `node stock/test_trance.cjs` to check the bar counts, octave transposition and pumping envelope.
+
+## Sound selection and text length
+
+The highlighted button shows the current sound. The label includes the Supersaw variant, identifies edited descriptions and remembers the last selection after a reload. Keep draft controls only the lyrics.
+
+The counter below Lyrics includes submission cues and the exact-caption marker. Flash accepts up to 4096 combined characters. The model's caption and lyric headers also need room. Auto-fit on send shortens generated instructions first, then removes extra whitespace or duplicate line pairs within generated choruses if needed. Pinned or edited lyrics stay intact. Fit text applies available reductions to the visible fields, including edited drafts. Undo fit restores those fields until you edit them again. If there is still an overage, the meter reports how many characters to remove before starting a job.

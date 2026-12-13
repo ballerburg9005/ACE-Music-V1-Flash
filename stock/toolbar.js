@@ -15,6 +15,14 @@
     }
     #ace-trance{display:grid;gap:7px;padding:10px;margin:8px 0;border:1px solid #486295;border-radius:8px;background:#17243d}
     #ace-trance label{display:flex;gap:6px;align-items:center;flex-direction:row;font-size:13px}
+    #ace-sound label:has(>input[type=checkbox]){
+      display:flex;flex-direction:row;flex-wrap:nowrap;align-items:flex-start;
+      gap:8px;line-height:20px;margin:5px 0;cursor:pointer;color:#dceff0}
+    #ace-sound label>input[type=checkbox]{flex:0 0 16px;width:16px;height:16px;margin:2px 0;accent-color:#85e7cc}
+    #ace-sound>select{width:auto;max-width:100%;margin:5px 6px 5px 0}
+    #ace-patches button[aria-pressed=true]{background:#83efd1!important;color:#092922!important;border-color:#ccfff2!important;font-weight:700}
+    #ace-patches button[aria-pressed=true]::before{content:"✓ "}
+    #ace-budget button{height:auto;padding:5px 9px;background:#173733;color:#bcf4e5;font-size:12px}
     #ace-trance select{width:auto}
     #ace-writes{display:flex;gap:6px;flex-wrap:wrap}
     #ace-writes button{background:#2a416a;color:#e1edff;font-size:12px;height:auto;padding:6px}
@@ -283,8 +291,16 @@
   form.addEventListener("input",updateMap);
   updateMap();
   window.applyTranceScore=values=>{
-    const enabled=get("ace-score").checked, ghost=get("ace-ghost").checked;
-    if(!enabled && !ghost) return;
+    const enabled=get("ace-score").checked;
+    const text=project(values.caption,values.lyrics);
+    if(text.empty) throw Error("Enter a description or choose a Dancecore preset.");
+    if(text.over>0) {
+      updateBudget();
+      meter.scrollIntoView({block:"nearest"});
+      throw Error("Description and lyrics exceed the available space by "+text.over+" characters. Shorten either field or use Fit text if available.");
+    }
+    values.caption=text.caption;
+    values.lyrics=text.lyrics;
     if(enabled){
       if(values.score) throw Error("Remove the cover reference or untick the trance score.");
       if(values.timesignature && +values.timesignature!==4 || values.keyscale && !/^a\s*(m|min|minor)$/i.test(values.keyscale.trim()))
@@ -294,16 +310,6 @@
       values.abc=true;values.bpm=o.bpm;values.duration=o.seconds;
       values.keyscale="A minor";values.timesignature=4;
     }
-    const marked=values.caption.startsWith(prefix);
-    let body=marked?values.caption.slice(prefix.length):values.caption;
-    if(ghost){
-      body=body.replace(rhythm,"").replace(/A huge short distorted kick locks to a galloping sixteenth-note bass\./g,"Galloping sixteenth-note synth bass.").replace(/between the kicks/g,"on the offbeats").replace(/under the kick/g,"on every quarter note").replace(/A gated choir pad ducks under the kick/g,"A gated choir pad pulses");
-      body="Drumless trance. Synths duck on every silent quarter note, swell on the offbeats, and interlock in sixteenths. No kick, drums, hats or percussion. "+body;
-    }
-    body+=" Keep all earlier hooks playing. Open the resonant filters gradually over "+get("ace-bars").value+" bars. Add the final octave lead without a break.";
-    if(enabled && get("ace-low").checked) body+=" Play low-register synth parts for octave-up tape playback.";
-    values.caption=(marked?prefix:"")+body;
-    if(values.caption.length+values.lyrics.length>4060) throw Error("Shorten the lyrics or prompt to fit the trance instructions.");
   };
   const language=document.createElement("select");
   language.id="ace-lyrics-mode";
@@ -447,7 +453,7 @@
     used[id]=[...recent,index];
     return list[index];
   }
-  let draft=null, draftLayout="";
+  let draft=null, draftLayout="", presetText="";
   const pin=document.createElement("input");
   pin.type="checkbox";pin.id="ace-pin";
   const pinLabel=document.createElement("label");
@@ -501,7 +507,25 @@
     feedback.textContent=writeDraft()?"New editable draft. Repeated choruses share the same hook.":
       "Select an auto language and clear existing lyrics first. Your text was kept.";
   });
-  for(const [name,lead] of Object.entries(patches)) button(choices,name,()=>{
+  const currentSound=document.createElement("strong");
+  currentSound.setAttribute("role","status");
+  currentSound.id="ace-current-sound";
+  currentSound.style.cssText="display:block;margin:8px 0 4px;color:#85e7cc";
+  panel.insertBefore(currentSound,choices);
+  let selectedSound="",lastSelection="";
+  try{lastSelection=localStorage.getItem("ace.lastSound")||"";}catch{}
+  function showSound(){
+    const edited=selectedSound && caption.value!==presetText;
+    const text=selectedSound?(edited?"Edited from ":"Selected · ")+lastSelection:
+      lastSelection?"Last used · "+lastSelection:"Choose a sound";
+    if(currentSound.textContent!==text) currentSound.textContent=text;
+    for(const b of choices.querySelectorAll("[data-sound]")){
+      const pressed=String(b.dataset.sound===selectedSound);
+      if(b.getAttribute("aria-pressed")!==pressed) b.setAttribute("aria-pressed",pressed);
+    }
+  }
+  for(const [name,lead] of Object.entries(patches)){
+    const soundButton=button(choices,name,()=>{
     if(!original){
       original={explicitLength,happy:happy.checked,lyrics:words.value,fields:changed.map(k=>[k,fields.namedItem(k)?.value||""]),exact:exact.checked,
         enabled:toggle?.getAttribute("aria-pressed")==="true"};
@@ -515,15 +539,23 @@
     const peak=name==="Peak time";
     const mood=happy.checked?joy:"";
     assign("caption",lead===banger?banger:(peak?sound+" "+mood:mood+sound+" ")+[rhythm,vocal?singers:instrumental].join(" "));
+    presetText=caption.value;
+    selectedSound=name;
+    lastSelection=name+(name==="Supersaw anthem"?" · "+(1+(sawIndex-1)%3)+"/3":"");
+    try{localStorage.setItem("ace.lastSound",lastSelection);}catch{}
+    showSound();
     assign("bpm","130");assign("timesignature","4");
     exact.checked=exactAvailable;
     syncLength();
+    updateBudget();
     undo.disabled=false;
     feedback.textContent=name+(name==="Supersaw anthem"?" · "+(1+(sawIndex-1)%3)+"/3 · click again to cycle":"")+" applied. "+(vocal?"Vocal version.":"Instrumental version. Add lyrics and reapply for vocal cues.")+
       " For a cover, the reference score may constrain timing.";
     const cap=Number(fields.namedItem("max_duration").value);
     if(cap && cap<Number(target.value)) feedback.textContent+=" Maximum duration caps this take at "+cap+" seconds.";
-  });
+    });
+    soundButton.dataset.sound=name;
+  }
   const undo=button(choices,"Undo preset",()=>{
     if(!original) return;
     if(words.value===draft) assign("lyrics",original.lyrics);
@@ -533,9 +565,119 @@
     happy.checked=original.happy;
     exact.checked=original.exact;
     if(toggle && !toggle.disabled && original.enabled!==(toggle.getAttribute("aria-pressed")==="true")) toggle.click();
+    selectedSound="";presetText="";showSound();
     original=null;undo.disabled=true;feedback.textContent="Previous prompt and timing restored.";
   });
   undo.disabled=true;
+  // Use the same projection for the meter and the actual request. The
+  // service counts Unicode code points and the LM wraps both fields.
+  const countText=s=>Array.from(s).length;
+  const wrapper=countText("# Caption\n\n\n# Lyric\n\n");
+  const meter=document.createElement("div");
+  meter.id="ace-budget";
+  meter.style.cssText="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px";
+  const status=document.createElement("span");
+  meter.append(status);
+  (words.closest("label")||words).after(meter);
+  let savedFit;
+  const fit=button(meter,"Fit text",()=>{
+    const result=project(caption.value,words.value,true);
+    if(!result.changed) return;
+    savedFit={before:[caption.value,words.value,draft],after:[result.description,result.lyrics]};
+    if(words.value===draft) draft=result.lyrics;
+    caption.value=result.description;
+    words.value=result.lyrics;
+    updateBudget();
+  });
+  const undoFit=button(meter,"Undo fit",()=>{
+    if(!sameFit()) return;
+    [caption.value,words.value,draft]=savedFit.before;
+    savedFit=null;
+    updateBudget();
+  });
+  function sameFit(){
+    return savedFit && savedFit.after[0]===caption.value && savedFit.after[1]===words.value;
+  }
+  function project(raw,rawLyrics,manual=false){
+    const mark=exactAvailable && exact.checked?prefix:"";
+    const originalText=raw.trim().replace(/^\[Keep sound\] /,"").trim();
+    let description=originalText,lyrics=rawLyrics.trim(),compact=false;
+    const autoLyrics=rawLyrics===draft && !pin.checked;
+    const enabled=get("ace-score").checked,ghost=get("ace-ghost").checked;
+    const bars=get("ace-bars").value;
+    function measure(){
+      let body=description;
+      if(ghost){
+        body=body.replace(rhythm,"").replace(/A huge short distorted kick locks to a galloping sixteenth-note bass\./g,"Galloping sixteenth-note synth bass.").replace(/between the kicks/g,"on the offbeats").replace(/under the kick/g,"on every quarter note");
+        body=(compact?"Drumless synths duck every beat. No percussion. ":"Drumless trance. Synths duck on every silent quarter note, swell on the offbeats, and interlock in sixteenths. No kick, drums, hats or percussion. ")+body;
+      }
+      if(enabled || ghost){
+        body+=compact?" Layer hooks over "+bars+" bars.":" Keep all earlier hooks playing. Open the resonant filters gradually over "+bars+" bars. Add the final octave lead without a break.";
+        if(enabled && get("ace-low").checked) body+=compact?" Low octave.":" Play low-register synth parts for octave-up tape playback.";
+      }
+      const size=countText(mark+body)+countText(lyrics);
+      const modelSize=countText(body)+wrapper+countText(lyrics||"[Instrumental]");
+      return {body,size,over:Math.max(size,modelSize)-4096};
+    }
+    let m=measure();
+    if(m.over>0 && (enabled||ghost)){compact=true;m=measure();}
+    // Only condense fixed preset phrases. Preserve the user's free text.
+    for(const [long,short] of [
+      [singers,"Smoky low female alto belts the hook. Gravelly male MC, double-time rap, barked ad-libs."],
+      [rhythm,"130 BPM. Continuous kick and pumping bass. Slowly layer trance hooks, filter sweeps and octave leads."],
+      [joy,"Euphoric, seductive after-hours Eurodance. "]
+    ]){
+      if(m.over<=0) break;
+      if(ghost && long===rhythm) continue;
+      if(manual || originalText===presetText.trim()){
+        description=description.replace(long,short);
+        m=measure();
+      }
+    }
+    if(m.over>0 && (manual||autoLyrics)){
+      lyrics=lyrics.replace(/[ \t]+$/gm,"").replace(/\n{2,}/g,"\n");
+      m=measure();
+      // Remove doubled lines inside choruses, keeping every section and hook.
+      if(m.over>0){
+        let excess=m.over;
+        const lines=lyrics.split("\n");
+        for(let i=0;i+4<lines.length && excess>0;i++){
+          if(lines[i].toLowerCase()!=="[chorus]") continue;
+          const a=lines[i+1],b=lines[i+2];
+          if(a.startsWith("[")||b.startsWith("[")||a!==lines[i+3]||b!==lines[i+4]) continue;
+          excess-=countText(a)+countText(b)+2;
+          lines[i+3]=lines[i+4]=null;
+          i+=4;
+        }
+        lyrics=lines.filter(line=>line!==null).join("\n");
+        m=measure();
+      }
+    }
+    return {...m,description,lyrics,caption:mark+m.body,empty:!originalText,
+      changed:description!==originalText||lyrics!==rawLyrics.trim(),compact};
+  }
+  function updateBudget(){
+    showSound();
+    const r=project(caption.value,words.value);
+    const manual=r.over>0?project(caption.value,words.value,true):r;
+    const message=r.empty?"Enter a description.":r.over>0?"Shorten by "+r.over+" characters.":r.changed||r.compact?"Auto-fit on send.":"";
+    status.textContent=r.size+" / 4096 · Description + lyrics "+message;
+    status.style.color=r.over>0?"#ffab96":"#8edcc8";
+    fit.hidden=!manual.changed;
+    fit.title="Shorten preset wording, blank lines and doubled chorus lines. Keeps section tags.";
+    undoFit.hidden=!sameFit();
+    return r;
+  }
+  form.addEventListener("input",updateBudget);
+  form.addEventListener("change",updateBudget);
+  // Stock reuse and history restoration can assign field values without input events.
+  let previousBudget;
+  setInterval(()=>{
+    const inputs=[caption.value,words.value,exact.checked,pin.checked,happy.checked];
+    if(!previousBudget || inputs.some((value,i)=>value!==previousBudget[i])) updateBudget();
+    previousBudget=inputs;
+  },700);
+  updateBudget();
   dance.addEventListener("click",()=>{
     if(toggle?.getAttribute("aria-pressed")==="true"){
       panel.open=true;
