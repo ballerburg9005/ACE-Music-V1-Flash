@@ -721,6 +721,7 @@ function metaText(key,value) {
   return String(value);
 }
 function setMetadata(metadata) {
+  $("metadata").dataset.bpm=metadata.bpm||active?.options?.bpm||"";
   for(const [key,cell] of metadataCells) {
     const value=metadata[key];
     const next=value==null||value===""?"—":metaText(key,value);
@@ -965,7 +966,7 @@ async function startSong(extra={}) {
     values.workspace=workspace;
     values.streaming=form.elements.streaming.checked;
     Object.assign(values,extra);
-    window.applyTranceScore?.(values);
+    window.prepareDanceText?.(values);
     $("generate").disabled=true;
     // A streamed song starts playing by itself when its first audio arrives; the audio
     // output has to be started here, inside the click.

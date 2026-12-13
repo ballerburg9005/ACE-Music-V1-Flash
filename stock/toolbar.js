@@ -152,7 +152,7 @@
       });
     }
   }
-  // A visible, editable prompt. Applying a preset never edits the lyrics.
+  // Generated drafts may be refreshed. Custom words stay intact.
   const panel=document.createElement("details");
   panel.id="ace-sound";
   panel.style.cssText="border:1px solid #416660;background:#192a30;border-radius:9px;padding:9px;margin:6px 0;color:#dceff0;font-size:13px";
@@ -208,8 +208,8 @@
     if(base.trim()) assign("caption",(happy.checked?joy:"")+base);
   };
   const patches={
-    "Peak time":"Peak-time 1995 hard trance collides with Eurodance. Full force from beat one. A huge short distorted kick locks to a galloping sixteenth-note bass. Stabbing Juno-106 minor chords, screaming pitched hoover, a TB-303 riff sliding up the octave. The acid line keeps answering the vocal. Each long rise opens the filter wider until a piercing high rave melody breaks through. estrogenic ovaluating lollipop erotic-maxxed hyper girl cranked sexual tension orgasm yelling, hypermasculine rapper gigachad",
-    "Juno + 303":"Old-school acid Eurodance. Warm Juno-106 pulse-width chords with wide stereo chorus stab on the offbeats. A separate TB-303 plays a syncopated sixteenth-note saw sequence in the midrange, with octave slides, tied notes and sharp accents. Its resonant filter opens gradually over long phrases. A screaming octave rave lead answers the acid riff at the peak. estrogenic ovaluating lollipop erotic-maxxed hyper girl cranked sexual tension orgasm yelling, hypermasculine rapper gigachad",
+    "Peak time":"Peak-time 1995 hard trance collides with Eurodance. Full force from beat one. A huge short distorted kick locks to a galloping sixteenth-note bass. Stabbing Juno-106 minor chords, screaming pitched hoover, a TB-303 riff sliding up the octave. The acid line keeps answering the vocal. Each short rise opens the filter wider until a piercing high rave melody breaks through. estrogenic ovaluating lollipop erotic-maxxed hyper girl cranked sexual tension orgasm yelling, hypermasculine rapper gigachad",
+    "Juno + 303":"Old-school acid Eurodance. Warm Juno-106 pulse-width chords with wide stereo chorus stab on the offbeats. A separate TB-303 plays a syncopated sixteenth-note saw sequence in the midrange, with octave slides, tied notes and sharp accents. Its resonant filter opens in waves across eight bars. A screaming octave rave lead answers the acid riff at the peak. estrogenic ovaluating lollipop erotic-maxxed hyper girl cranked sexual tension orgasm yelling, hypermasculine rapper gigachad",
     "Original BANGER":banger,
     "Supersaw anthem":"Late 90s to early 00s Scandinavian club single. A wide detuned JP-8000 supersaw plays a syncopated two-bar minor hook. A glassy FM pluck anticipates the downbeat. Slide the lead up an octave on beat three. On the return a narrow nasal saw answers the big stereo lead. estrogenic ovaluating lollipop erotic-maxxed hyper girl cranked sexual tension orgasm yelling, hypermasculine rapper gigachad",
     "Rubber donk":"A loud hollow pitched donk bass plays a syncopated two-note riff between the kicks. Metallic rubbery attack, short bouncing tail, exaggerated octave jumps. A shrill detuned saw fanfare copies the bass riff in the chorus. estrogenic ovaluating lollipop erotic-maxxed hyper girl cranked sexual tension orgasm yelling, hypermasculine rapper gigachad",
@@ -221,95 +221,126 @@
     "Late 90s progressive Eurodance. A hoarse low saw riff bends up a fifth, answered by bright JP-8000 supersaw chords in a three-three-two rhythm. A gated choir pad ducks under the kick. The last chord hangs unresolved into the next verse."
   ];
   let sawIndex=0;
-  const rhythm="130 BPM. Continuous kick and pumping offbeat bass. Long classic trance phrasing. Give the central riff 16 bars alone, weave a counter-melody through it, then stack rising chord inversions. Slowly open linked resonant filters. At the peak add a sustained octave lead. Carry every hook into the next verse at different levels.";
+  const rhythm="130 BPM, tight Eurodance club edit. Keep a steady kick and full melodic offbeat bass. Hook immediately. Every four bars change a vocal chop, syncopation or filter accent. Every eight bars a new melodic answer. Stack a second lead over the first for a 16-bar payoff. Short vocal pickups before phrase changes. Tight low end and clear space between claps for an added breakbeat. Final hook resolves cleanly.";
   const singers="Adult female lead, sultry smoky low alto, urgent syncopated pickups, belted chest-voice hook, biting consonants and a raspy high sustain. A deep gravelly male MC cuts in with swaggering double-time rap and short barked ad-libs. Solo voices trade lines. Final hook doubled an octave higher.";
   const changed=["caption","bpm","timesignature","duration"];
   function assign(key,value){
     const el=fields.namedItem(key);
     if(el){el.value=value;el.dispatchEvent(new Event("input",{bubbles:true}));}
   }
-  const tranceBox=document.createElement("div");
-  tranceBox.id="ace-trance";
-  tranceBox.innerHTML=`
-    <strong>Classic trance · melodic layers</strong>
-    <label><input type="checkbox" id="ace-score"> Use four-part A minor score in Flash</label>
-    <label><input type="checkbox" id="ace-low" checked> Score &amp; WAV one octave lower for 2× tape</label>
-    <label><input type="checkbox" id="ace-ghost"> Drumless · pulse on an imaginary kick</label>
-    <label>Build to peak <select id="ace-bars"><option>32</option><option selected>64</option><option>96</option></select> bars</label>
-    <small id="ace-map"></small>
+  const production=document.createElement("div");
+  production.id="ace-trance";
+  production.innerHTML=`
+    <strong>Flash arrangement</strong>
+    <label><input type="checkbox" id="ace-ghost"> Request fewer drums · keep bass and pulse</label>
+    <small>Off by default. Flash can still generate percussion. Leave off for the full groove.</small>
+    <details><summary>FL Studio · extra parts from a finished song</summary>
+    <p>Pick a finished song in Library. This analyzes its audio for two matching riffs. It never sends notes or audio to Generate. Export at source tempo and apply the same tape speed to the WAVs in FL.</p>
+    <label>Source BPM <input id="ace-grid" type="number" min="30" max="300" step="any" placeholder="Auto" style="max-width:106px"></label>
+    <label><input type="checkbox" id="ace-low"> Lower only the extra parts one octave before 2× tape</label>
     <div id="ace-writes"></div>
-    <small>Score replaces automatic notation. Use a fresh song in 4/4. Flash may interpret the notes or add drums. The separate stereo WAV plays these notes with filtered synths, chorus, echo and beat ducking. No drums or vocals. Uses source tempo and length (130 BPM and 7 min if blank).</small>
-    <div id="ace-stem" role="status"></div>`;
-  panel.insertBefore(tranceBox,feedback);
-  let variation=0;
-  function scoreSettings(){
-    const seconds=Math.min(600,+fields.namedItem("duration").value||420,+fields.namedItem("max_duration").value||600);
-    return {seconds,bpm:+fields.namedItem("bpm").value||130,cycle:+get("ace-bars").value,low:get("ace-low").checked,variation};
+    <small id="ace-layer-note" role="status"></small>
+    <div id="ace-stem"></div>
+    </details>`;
+  panel.insertBefore(production,feedback);
+  const writes=get("ace-writes"), area=get("ace-stem"), info=get("ace-layer-note");
+  let worker,controller,context,playing=[],links=[],serial=0;
+  function stopMix(){
+    for(const src of playing) src.stop();
+    playing=[];
   }
-  function updateMap(){
-    const o=scoreSettings();
-    const bars=Math.max(1,Math.min(o.cycle,Math.floor(Math.ceil(o.seconds*o.bpm/240)*.8)));
-    get("ace-map").textContent="Theme "+(variation+1)+" · answer after "+Math.ceil(bars/4)+" bars · high lead after "+Math.ceil(bars/2)+" · peak after "+bars+" (≈"+Math.round(bars*120/o.bpm)+"s at 2×)";
+  function clearLayers(){
+    serial++;
+    controller?.abort();worker?.terminate();stopMix();
+    if(context) context.close().catch(()=>{});
+    context=null;
+    links.forEach(url=>URL.revokeObjectURL(url));links=[];
+    area.replaceChildren();info.textContent="";
+    make.disabled=false;
   }
-  const writes=get("ace-writes");
-  button(writes,"Next theme",()=>{variation=(variation+1)%3;updateMap();});
-  function savePart(blob,name,click){
-    const a=document.createElement("a");
-    a.href=URL.createObjectURL(blob);
-    a.download=name;a.textContent="Download "+name;
-    a.style.color="#85e7cc";
-    const area=get("ace-stem");
-    const old=area.querySelector("a");
-    if(old) URL.revokeObjectURL(old.href);
-    area.replaceChildren(a);
-    if(click) a.click();
-    return a;
-  }
-  button(writes,"Save ABC",()=>{
-    try{savePart(new Blob([trance.arrange(scoreSettings()).abc],{type:"text/plain"}),"trance.abc",true);}
-    catch(e){feedback.textContent=e.message;}
+  const make=button(writes,"Build extras from current song",async()=>{
+    clearLayers();
+    const id=selected(),job=serial;
+    if(!/^[a-f0-9]{32}$/.test(id||"")){info.textContent="Select a finished song first.";return;}
+    const bpm=Number(get("ace-grid").value||get("metadata").dataset.bpm||fields.namedItem("bpm").value||130);
+    if(!(bpm>=30 && bpm<=300)){info.textContent="Check source BPM.";return;}
+    const low=get("ace-low").checked;
+    controller=new AbortController();
+    make.disabled=true;
+    try{
+      info.textContent="Reading the selected take…";
+      const response=await fetch("/api/sessions/"+id+"/flac",{signal:controller.signal});
+      if(!response.ok) throw Error("Wait for a finished take with downloadable audio.");
+      const decoder=new OfflineAudioContext(2,1,48000);
+      const song=await decoder.decodeAudioData(await response.arrayBuffer());
+      if(job!==serial)return;
+      const rate=8000;
+      const down=new OfflineAudioContext(1,Math.ceil(song.duration*rate),rate);
+      const src=down.createBufferSource();src.buffer=song;src.connect(down.destination);src.start();
+      const samples=(await down.startRendering()).getChannelData(0).slice();
+      if(job!==serial)return;
+      info.textContent="Following pitched notes and rendering the separate layer…";
+      worker=new Worker("/extras/trance.js");
+      const {wav,mid}=await new Promise((resolve,reject)=>{
+        controller.signal.addEventListener("abort",()=>reject(Error("Cancelled")),{once:true});
+        worker.onerror=()=>reject(Error("Layer render failed."));
+        worker.onmessage=({data})=>data.error?reject(Error(data.error)):resolve(data);
+        worker.postMessage({samples,rate,bpm,low,seconds:song.duration},[samples.buffer]);
+      });
+      if(job!==serial)return;
+      const layer=await decoder.decodeAudioData(wav.slice(0));
+      if(job!==serial)return;
+      const name=id.slice(0,8)+"-"+bpm+"bpm"+(low?"-octave-down":"");
+      for(const [data,type,ext,label] of [[mid,"audio/midi","mid","Two MIDI tracks"],[wav,"audio/wav","wav","Extras only WAV"]]){
+        const a=document.createElement("a");
+        a.href=URL.createObjectURL(new Blob([data],{type}));links.push(a.href);
+        a.download=name+"."+ext;a.textContent=label;a.style.cssText="color:#8fe9d4;margin-right:14px";
+        area.append(a);
+      }
+      const controls=document.createElement("div");
+      controls.style.cssText="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px";
+      area.append(controls);
+      const volume=document.createElement("input");
+      volume.type="range";volume.min="0";volume.max="100";volume.value="40";
+      volume.setAttribute("aria-label","Extra parts volume");
+      let gain;
+      volume.oninput=()=>{if(gain)gain.gain.value=+volume.value/100;};
+      const listen=button(controls,"Preview mix",async()=>{
+        stopMix();
+        if(!context) context=new AudioContext();
+        await context.resume();
+        if(job!==serial)return;
+        const when=context.currentTime+.05;
+        const speed=(Number(get("ace-tape")?.value)||100)/100;
+        const offset=Math.min(song.duration*.25,8*240/bpm);
+        for(const buffer of [song,layer]){
+          const sound=context.createBufferSource(),bus=context.createGain();
+          sound.buffer=buffer;sound.playbackRate.value=speed;
+          if(buffer===layer){gain=bus;volume.oninput();}else bus.gain.value=.72;
+          sound.connect(bus);bus.connect(context.destination);
+          sound.start(when,offset,Math.min(32*speed,song.duration-offset));playing.push(sound);
+        }
+      });
+      listen.title="Pause the main player first. Preview uses the current tape speed.";
+      button(controls,"Stop preview",stopMix);
+      controls.append("Extra level",volume);
+      info.textContent=name+" · Approximate notes from the mix. Slide to zero to hear the original alone. MIDI follows source BPM. WAV has no added drums.";
+    }catch(e){if(job===serial)info.textContent=e.message;}
+    finally{if(job===serial){worker?.terminate();make.disabled=false;}}
   });
-  const renderStem=button(writes,"Render synth WAV",()=>{
-    const area=get("ace-stem");
-    const worker=new Worker("/extras/trance.js");
-    const o=scoreSettings();
-    renderStem.disabled=true;
-    const old=area.querySelector("a");
-    if(old) URL.revokeObjectURL(old.href);
-    area.textContent="Rendering…";
-    const finish=()=>{worker.terminate();renderStem.disabled=false;};
-    worker.onerror=()=>{area.textContent="Render failed. Check tempo and length.";finish();};
-    worker.onmessage=({data})=>{
-      if(!data.wav){area.textContent="Rendering "+data.percent+"%";return;}
-      const a=savePart(new Blob([data.wav],{type:"audio/wav"}),"trance-"+o.bpm+"-"+(o.variation+1)+".wav",false);
-      const player=document.createElement("audio");
-      player.controls=true;player.src=a.href;player.style.width="100%";area.append(player);
-      finish();
-    };
-    worker.postMessage(o);
-  });
-  form.addEventListener("input",updateMap);
-  updateMap();
-  window.applyTranceScore=values=>{
-    const enabled=get("ace-score").checked;
+  button(writes,"Clear extras",clearLayers);
+  get("ace-low").onchange=clearLayers;
+  get("ace-grid").oninput=clearLayers;
+  new MutationObserver(()=>clearLayers()).observe(get("download"),{attributes:true,attributeFilter:["data-session"]});
+  window.prepareDanceText=values=>{
     const text=project(values.caption,values.lyrics);
     if(text.empty) throw Error("Enter a description or choose a Dancecore preset.");
     if(text.over>0) {
-      updateBudget();
-      meter.scrollIntoView({block:"nearest"});
+      updateBudget();meter.scrollIntoView({block:"nearest"});
       throw Error("Description and lyrics exceed the available space by "+text.over+" characters. Shorten either field or use Fit text if available.");
     }
     values.caption=text.caption;
     values.lyrics=text.lyrics;
-    if(enabled){
-      if(values.score) throw Error("Remove the cover reference or untick the trance score.");
-      if(values.timesignature && +values.timesignature!==4 || values.keyscale && !/^a\s*(m|min|minor)$/i.test(values.keyscale.trim()))
-        throw Error("Clear key and metre in Advanced or use A minor and 4/4.");
-      const o=scoreSettings();
-      values.score=trance.arrange(o).abc;
-      values.abc=true;values.bpm=o.bpm;values.duration=o.seconds;
-      values.keyscale="A minor";values.timesignature=4;
-    }
   };
   const language=document.createElement("select");
   language.id="ace-lyrics-mode";
@@ -321,11 +352,11 @@
   const length=document.createElement("select");
   length.id="ace-length";
   length.setAttribute("aria-label","Dancecore target length");
-  for(const [seconds,label] of [["420","7 min · 3:30 at 2×"],["360","6 min · 3:00 at 2×"],["480","8 min · 4:00 at 2×"],["","Auto"],["custom","Custom · see Advanced"]]){
+  for(const [seconds,label] of [["330","5:30 · 2:45 at 2×"],["420","7 min · 3:30 at 2×"],["360","6 min · 3:00 at 2×"],["480","8 min · 4:00 at 2×"],["","Auto"],["custom","Custom · see Advanced"]]){
     length.add(new Option(label,seconds));
   }
   const target=fields.namedItem("duration");
-  const syncLength=()=>{length.value=["360","420","480",""].includes(target.value)?target.value:"custom";};
+  const syncLength=()=>{length.value=["330","360","420","480",""].includes(target.value)?target.value:"custom";};
   let explicitLength=!!target.value;
   if(explicitLength) syncLength();
   target.addEventListener("input",()=>{explicitLength=true;syncLength();});
@@ -466,19 +497,19 @@
     if(current!==draft) draftLayout=current.trim();
     const hook=nextLine(b,"hooks",3);
     const second=nextLine(b,"hooks",3);
-    const longMix="Hook Verse Rap Chant Verse Hook Pre-Chorus Build-Up Chorus Drop Rap Hook Verse Chant Chorus Rap Build-Up Chorus Drop Hook Chorus Outro";
-    const duration=Math.min(Number(target.value || (!explicitLength && get("reference-clear")?.hidden ? 420 : 0))||Infinity, Number(fields.namedItem("max_duration").value)||Infinity);
+    const longMix="Hook Verse Rap Build-Up Chorus Drop Chant Hook Verse Rap Pre-Chorus Chorus Drop Hook Rap Chant Build-Up Chorus Drop Chorus Outro";
+    const duration=Math.min(Number(target.value || (!explicitLength && get("reference-clear")?.hidden ? 330 : 0))||Infinity, Number(fields.namedItem("max_duration").value)||Infinity);
     const layout=draftLayout.match(/\[[^\]]+\]/g) || (duration<30?"Chorus Drop":duration<75?"Verse Build-Up Chorus Drop":duration>=300 && isFinite(duration)?longMix:
       "Verse Hook Verse Build-Up Chorus Drop Bridge Chorus").split(" ").map(x=>"["+x+"]");
     draft=layout.map(tag=>{
       let line="";
       switch(tag.toLowerCase()){
         case "[verse]":line=nextLine(b,"verses",3);break;
-        case "[chorus]":line=hook+"\n"+hook;break;
+        case "[chorus]":line=hook;break;
         case "[rap]":line=nextLine(b,"rap",2);break;
         case "[chant]":line=nextLine(b,"calls",2);break;
         case "[hook]":line=layout.length>15?second:hook;break;
-        case "[outro]":line=hook.split("\n")[0];break;
+        case "[outro]":line="";break;
         case "[build-up]":line=nextLine(b,"builds",2);break;
         case "[pre-chorus]":case "[bridge]":line=nextLine(b,"bridges",2);break;
       }
@@ -504,7 +535,7 @@
     feedback.textContent=words.value.trim()?"Check your draft below.":"Lyrics left blank.";
   });
   button(choices,"New lyrics",()=>{
-    feedback.textContent=writeDraft()?"New editable draft. Repeated choruses share the same hook.":
+    feedback.textContent=writeDraft()?"New draft. The hook returns across sections without doubled chorus lines.":
       "Select an auto language and clear existing lyrics first. Your text was kept.";
   });
   const currentSound=document.createElement("strong");
@@ -531,7 +562,7 @@
         enabled:toggle?.getAttribute("aria-pressed")==="true"};
     }
     if(toggle && !toggle.disabled && toggle.getAttribute("aria-pressed")!=="true") toggle.click();
-    if(!explicitLength && !target.value && get("reference-clear")?.hidden) assign("duration","420");
+    if(!explicitLength && !target.value && get("reference-clear")?.hidden) assign("duration","330");
     if((words.value===draft && !pin.checked) || !words.value.trim() || (words.value!==draft && !words.value.replace(/\[[^\]]+\]/g,"").trim())) writeDraft();
     const vocal=words.value.replace(/\[[^\]]+\]/g,"").trim();
     if(lead===banger) happy.checked=false;
@@ -561,7 +592,7 @@
     if(words.value===draft) assign("lyrics",original.lyrics);
     for(const [k,v] of original.fields) assign(k,v);
     explicitLength=original.explicitLength;
-    if(!explicitLength) length.value="420";
+    if(!explicitLength) length.value="330";
     happy.checked=original.happy;
     exact.checked=original.exact;
     if(toggle && !toggle.disabled && original.enabled!==(toggle.getAttribute("aria-pressed")==="true")) toggle.click();
@@ -603,28 +634,24 @@
     const originalText=raw.trim().replace(/^\[Keep sound\] /,"").trim();
     let description=originalText,lyrics=rawLyrics.trim(),compact=false;
     const autoLyrics=rawLyrics===draft && !pin.checked;
-    const enabled=get("ace-score").checked,ghost=get("ace-ghost").checked;
-    const bars=get("ace-bars").value;
+    const ghost=get("ace-ghost").checked;
+
     function measure(){
       let body=description;
       if(ghost){
         body=body.replace(rhythm,"").replace(/A huge short distorted kick locks to a galloping sixteenth-note bass\./g,"Galloping sixteenth-note synth bass.").replace(/between the kicks/g,"on the offbeats").replace(/under the kick/g,"on every quarter note");
-        body=(compact?"Drumless synths duck every beat. No percussion. ":"Drumless trance. Synths duck on every silent quarter note, swell on the offbeats, and interlock in sixteenths. No kick, drums, hats or percussion. ")+body;
-      }
-      if(enabled || ghost){
-        body+=compact?" Layer hooks over "+bars+" bars.":" Keep all earlier hooks playing. Open the resonant filters gradually over "+bars+" bars. Add the final octave lead without a break.";
-        if(enabled && get("ace-low").checked) body+=compact?" Low octave.":" Play low-register synth parts for octave-up tape playback.";
+        body=(compact?"Sparse drums, full bass and synth pulse. ":"Keep the melodic bassline full and moving. Duck synths rhythmically on an implied kick. Sparse percussion, leave space for external breaks and claps. ")+body;
       }
       const size=countText(mark+body)+countText(lyrics);
       const modelSize=countText(body)+wrapper+countText(lyrics||"[Instrumental]");
       return {body,size,over:Math.max(size,modelSize)-4096};
     }
     let m=measure();
-    if(m.over>0 && (enabled||ghost)){compact=true;m=measure();}
+    if(m.over>0 && ghost){compact=true;m=measure();}
     // Only condense fixed preset phrases. Preserve the user's free text.
     for(const [long,short] of [
       [singers,"Smoky low female alto belts the hook. Gravelly male MC, double-time rap, barked ad-libs."],
-      [rhythm,"130 BPM. Continuous kick and pumping bass. Slowly layer trance hooks, filter sweeps and octave leads."],
+      [rhythm,"130 BPM. Continuous kick and pumping bass. Layer hooks and vary the riff every four bars."],
       [joy,"Euphoric, seductive after-hours Eurodance. "]
     ]){
       if(m.over<=0) break;

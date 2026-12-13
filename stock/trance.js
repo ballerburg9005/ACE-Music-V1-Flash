@@ -1,109 +1,149 @@
-// One arrangement feeds the Flash score and the independent synth stem.
+// Post-production only. No notation or audio from here enters Flash.
 (function(root){
 "use strict";
-const scale=[0,2,3,5,7,8,10]; // A natural minor
-const mod=(n,d)=>((n%d)+d)%d;
-function midi(degree){return 57+12*Math.floor(degree/7)+scale[mod(degree,7)];}
-function abcPitch(degree){
-  const octave=Math.floor((midi(degree)-60)/12);
-  const l="ABCDEFG"[mod(degree,7)];
-  return octave<1?l+",".repeat(-octave):l.toLowerCase()+"'".repeat(octave-1);
-}
-function arrange({seconds=420,bpm=130,cycle=64,low=true,variation=0}={}){
-  if(!(seconds>0 && seconds<=600 && bpm>=30 && bpm<=300 && [32,64,96].includes(cycle))) throw Error("Check length, BPM and build length.");
-  const bars=Math.ceil(seconds*bpm/240);
-  const chords=[[0,-2,2,-1],[0,3,-2,-1],[0,2,-1,3]][variation%3];
-  const voices=[[],[],[],[]];
-  const shift=low?-7:0;
-  const peak=Math.max(1,Math.min(cycle,Math.floor(bars*.8)));
-  const cell=[[0,4,2,7],[2,0,4,6],[4,2,0,4]][variation%3];
-  for(let i=0;i<bars;i++){
-    const chord=chords[Math.floor(i/2)%4];
-    const turn=Math.floor(i/8)%4;
-    const answer=i%4===3;
-    const lift=i>=peak && (i%cycle<8 || i>bars-9);
-    // Change the answering phrase every eight bars without losing the hook.
-    const lead=cell.map((v,j)=>chord+v+7+shift+(answer && j===3?turn-2:0));
-    // Each bar contains eight eighth notes. Voices enter once and stay in.
-    voices[0].push([[lead[0],3],[lead[1],1],[lead[2],2],[lead[3]+(lift?7:0),2]]);
-    voices[1].push(i<peak/4?[[null,8]]:[
-      [null,1],[chord+11+shift,2],[chord+9+shift,2],[chord+7+shift,3]]);
-    voices[2].push(i<peak/2?[[null,8]]:[
-      [chord+14+shift,2],[chord+(answer?16:18)+shift,3],[chord+(lift?21:16)+shift,3]]);
-    const top=chord+18+shift;
-    voices[3].push(i<peak?[[null,8]]:i%4===3?[[top-2,3],[top,3],[top+3,2]]:
-      [[top+([0,-2,3,0][turn]),8]]);
+const hz=n=>440*2**((n-69)/12);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+// Scan short windows of the finished mix. Pick strong midrange pitches,
+// ignoring sub bass and rejecting flat/noisy frames. No assumed key.
+function follow(samples,rate,bpm){
+  const beat=60/bpm, step=beat/2;
+  const size=Math.floor(Math.min(.17,step*.88)*rate);
+  const win=Float32Array.from({length:size},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(size-1)));
+  const coeff=Array.from({length:39},(_,i)=>2*Math.cos(2*Math.PI*hz(50+i)/rate));
+  const buf=new Float32Array(size), notes=[];
+  for(let k=0;k*step*rate<samples.length;k++){
+    const start=Math.round((k+.08)*step*rate);
+    let power=0;
+    for(let j=0;j<size;j++){
+      buf[j]=(samples[start+j]||0)*win[j];
+      power+=buf[j]*buf[j];
+    }
+    if(power<size*1e-8){notes.push(null);continue;}
+    let best=0, pitch=null, sum=0;
+    for(let j=0;j<coeff.length;j++){
+      const c=coeff[j];
+      let a=0,b=0;
+      for(let t=0;t<size;t++){const x=buf[t]+c*a-b;b=a;a=x;}
+      const v=a*a+b*b-c*a*b;
+      sum+=v;
+      if(v>best){best=v;pitch=j+50;}
+    }
+    notes.push(best>sum*.135 && best>power*size*.008?pitch:null);
   }
-  const lines=["X:1","M:4/4","L:1/8","Q:1/4="+bpm,"K:Am"];
-  voices.forEach((voice,k)=>{
-    lines.push("V:"+(k+1)+" clef=treble");
-    const text=voice.map(bar=>bar.map(([d,n])=>(d===null?"z":abcPitch(d))+(n===1?"":n)).join("")+"|");
-    for(let j=0;j<bars;j+=8) lines.push(text.slice(j,j+8).join(""));
-  });
-  return {abc:lines.join("\n"),voices,peak,bars,bpm,seconds,cycle};
+  return notes;
 }
-function render(options,progress=()=>{}){
-  const {voices,peak,seconds,bpm,cycle}=arrange(options);
-  const rate=48000, count=Math.round(rate*seconds), eighth=rate*30/bpm;
+
+function layers(notes,bpm,low,seconds){
+  const parts=[[],[]], unit=30/bpm;
+  const duration=seconds/unit;
+  for(let i=0;i<notes.length;i++){
+    const bar=Math.floor(i/8), slot=i%8, part=bar%32;
+    if(notes[i]==null || i>=duration) continue;
+    const n=notes[i], shift=low?-12:0;
+    const add=(track,time,len,key,vel)=>{
+      if(time>=duration) return;
+      parts[track].push({time,len:Math.min(len,duration-time),key:key+shift,vel});
+    };
+    // Echo the actual motif. Leave holes for the lead, with little turnarounds
+    // at phrase ends. The second voice uses the local phrase's own notes.
+    const fill=bar%4===3 && slot>=4;
+    if(slot%2===1 || fill || (part>=16 && slot===2)){
+      add(0,i+.06,fill?.40:.78,n,slot===3?102:84);
+      if(fill && slot%2===1) add(0,i+.53,.36,n+12,72);
+    }
+    if((bar>=4 || notes.length<40) && (slot===0 || slot===4 || (part>=12 && slot===6))){
+      const answer=notes[i+1]??n;
+      add(1,i+.33,slot===0?2.45:1.36,answer>76?answer:answer+12,part>=16?88:64);
+    }
+  }
+  return parts;
+}
+
+// Standard MIDI file with two separate, editable, non-percussion channels.
+function midi(parts,bpm){
+  const u32=x=>[x>>>24,x>>>16&255,x>>>8&255,x&255];
+  const ascii=s=>Array.from(s,c=>c.charCodeAt(0));
+  const varint=n=>{const a=[n&127];while(n>>=7)a.unshift(128|(n&127));return a;};
+  const bytes=[...ascii("MThd"),...u32(6),0,1,0,3,1,224];
+  function track(body){
+    body.push(0,255,47,0);
+    bytes.push(...ascii("MTrk"),...u32(body.length));
+    for(const v of body)bytes.push(v);
+  }
+  track([0,255,81,3,...u32(Math.round(60000000/bpm)).slice(1)]);
+  parts.forEach((notes,ch)=>{
+    const name=ascii(ch?"High answer":"Offbeat riff");
+    const body=[0,255,3,name.length,...name];
+    let last=0;
+    for(const e of notes){
+      const start=Math.max(last,Math.round(e.time*240)),end=Math.max(start+1,Math.round((e.time+e.len)*240));
+      body.push(...varint(start-last),144+ch,e.key,e.vel,...varint(end-start),128+ch,e.key,0);
+      last=end;
+    }
+    track(body);
+  });
+  return Uint8Array.from(bytes).buffer;
+}
+
+// Render a quiet, pitched-only stem starting at the same zero as the source.
+function stem(parts,bpm,seconds){
+  const rate=48000,count=Math.round(seconds*rate),unit=rate*30/bpm;
   const out=new ArrayBuffer(44+count*4), w=new DataView(out);
   function tag(i,s){for(const c of s)w.setUint8(i++,c.charCodeAt(0));}
   const u32=(i,x)=>w.setUint32(i,x,true), u16=(i,x)=>w.setUint16(i,x,true);
   tag(0,"RIFF");u32(4,out.byteLength-8);tag(8,"WAVEfmt ");u32(16,16);u16(20,1);u16(22,2);
   u32(24,rate);u32(28,rate*4);u16(32,4);u16(34,16);tag(36,"data");u32(40,count*4);
-  const parts=voices.map(v=>({events:v.flat(),j:0,end:0,a:0,b:0,lp:0,bp:0,smooth:0}));
+  const voices=parts.map(events=>({events,j:0,a:0,b:0,lp:0,bp:0,smooth:0}));
   const delay=new Float32Array(rate*2);
-  const tau=2*Math.PI;
-  let open=0,pwm=0,chorus=0;
+  let depth=0,pwm=0,chorus=0;
   for(let i=0;i<count;i++){
-    const bar=i/(8*eighth), beat=(bar*4)%1;
+    const tick=i/unit, beat=(tick/2)%1;
     if(i%32===0){
-      const ramp=Math.min(1,bar/peak);
-      // Keep most of the previous peak. The next climb starts higher.
-      open=bar<peak ? .16+.84*ramp:.70+.18*((bar-peak)%cycle)/cycle+.12*Math.min(1,bar/(peak*2));
-      pwm=.5+.21*Math.sin(tau*.31*i/rate);
-      chorus=Math.round(rate*(.015+.003*Math.sin(tau*.48*i/rate)));
+      const bar=tick/8;
+      depth=.35+.5*Math.min(1,bar/16)+.14*Math.sin(Math.PI*bar/4);
+      pwm=.5+.21*Math.sin(2*Math.PI*.31*i/rate);
+      chorus=Math.round(rate*(.015+.003*Math.sin(2*Math.PI*.48*i/rate)));
     }
-    if(i%rate===0) progress(Math.floor(100*i/count));
     let left=0,right=0;
-    for(let k=0;k<parts.length;k++){
-      const p=parts[k];
-      if(i>=p.end){
-        const [degree,n]=p.events[p.j++] || [null,8];
-        p.start=p.end;p.end+=n*eighth;
-        p.step=degree===null?0:440*2**((midi(degree)-69)/12)/rate;
-      }
-      if(!p.step) continue;
-      p.a=(p.a+p.step)%1;p.b=(p.b+p.step*(k===1 ? .994:1.005))%1;
+    for(let k=0;k<2;k++){
+      const p=voices[k];
+      let e=p.events[p.j];
+      while(e && tick>=e.time+e.len)e=p.events[++p.j];
+      if(!e || tick<e.time) continue;
+      if(p.last!==e){p.last=e;p.step=hz(e.key)/rate;p.f=0;}
+      const age=(tick-e.time)*unit;
+      p.a=(p.a+p.step)%1;p.b=(p.b+p.step*(k?.994:1.005))%1;
       const x=(p.a<pwm?1:-1)-2*pwm+1+1.2*(p.b-.5);
-      if(i%32===0 || p.f===undefined){
-        const hz=310+(650+open*2450)*(k===1 ? .65:1)*(.42+.58*Math.exp(-(i-p.start)/7200));
-        p.f=2*Math.sin(Math.PI*hz/rate);
+      if(i%32===0 || !p.f){
+        const cutoff=320+(600+depth*2200)*(.4+.6*Math.exp(-age/6200));
+        p.f=2*Math.sin(Math.PI*cutoff/rate);
       }
       p.lp+=p.f*p.bp;
-      p.bp+=p.f*(x-p.lp-.54*p.bp);
+      p.bp+=p.f*(x-p.lp-.6*p.bp);
       p.smooth+=p.f*(p.lp-p.smooth);
-      const env=Math.max(0,Math.min(1,(i-p.start)/280,(p.end-i)/660));
-      const v=Math.tanh(p.smooth)*env*(k===0 ? .28:.2);
-      left+=v*(k===2 ? .55:1);right+=v*(k===1 ? .55:1);
+      const env=clamp(Math.min(age/350,((e.time+e.len)-tick)*unit/840),0,1);
+      const v=Math.tanh(p.smooth)*env*e.vel/440;
+      left+=v*(k?.62:1);right+=v*(k?1:.62);
     }
-    // The quarter-note envelope has no audible trigger.
-    const pump=.24+.76*(1-Math.exp(-beat*6))*(1-Math.exp(-(1-beat)*28));
+    const pump=.2+.8*(1-Math.exp(-beat*7))*(1-Math.exp(-(1-beat)*24));
     const pos=i%delay.length;
-    const echo=delay[mod(pos-Math.round(eighth*3),delay.length)];
-    delay[pos]=.5*(left+right)+.32*echo;
-    const side=delay[mod(pos-chorus,delay.length)]*.3;
+    const echo=delay[(pos-Math.round(unit*3)+delay.length)%delay.length];
+    delay[pos]=.5*(left+right)+.28*echo;
+    const side=delay[(pos-chorus+delay.length)%delay.length]*.3;
     const gain=32767*pump*Math.min(1,(count-i)/2000);
     w.setInt16(44+4*i,gain*Math.tanh(left+side+.26*echo),true);
     w.setInt16(46+4*i,gain*Math.tanh(right-side+.26*echo),true);
   }
   return out;
 }
-root.trance={arrange,render};
-if(typeof module!=="undefined")module.exports=root.trance;
+if(typeof module!=="undefined")module.exports={follow,layers,midi,stem};
 if(typeof WorkerGlobalScope!=="undefined" && root instanceof WorkerGlobalScope){
-  root.onmessage=e=>{
-    const wav=render(e.data,percent=>root.postMessage({percent}));
-    root.postMessage({wav},[wav]);
+  root.onmessage=({data:{samples,rate,seconds,bpm,low}})=>{
+    const parts=layers(follow(samples,rate,bpm),bpm,low,seconds);
+    if(!parts.some(v=>v.length))return root.postMessage({error:"No clear pitched notes found. Try a more melodic take."});
+    const mid=midi(parts,bpm),wav=stem(parts,bpm,seconds);
+    root.postMessage({mid,wav},[mid,wav]);
   };
 }
 })(globalThis);

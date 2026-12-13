@@ -482,8 +482,8 @@ function draw(wanted=$("pick").value){
   }
 }
 for(const [label,values] of [
-  ["Peak drive",{first:64,cycle:64,rise:32,gap:0,ladder:30,pump:0,filter:0,riser:62,reinforce:55,drops:""}],
-  ["Continuous drive",{reinforce:0,first:64,cycle:64,rise:32,gap:0,ladder:40,pump:0,filter:0,riser:52,drops:""}],
+  ["Peak drive",{first:24,cycle:24,rise:8,gap:0,ladder:30,pump:0,filter:0,riser:62,reinforce:55,drops:""}],
+  ["Continuous drive",{reinforce:0,first:24,cycle:24,rise:8,gap:0,ladder:40,pump:0,filter:0,riser:52,drops:""}],
   ["Switchback",{first:8,cycle:8,rise:1,gap:0.25,ladder:35,pump:58,riser:48,drops:""}],
   ["Rolling 8",{first:8,cycle:8,rise:2,gap:0.25,ladder:25,pump:55,riser:30,drops:""}],
   ["Hands Up",{first:16,cycle:16,rise:4,gap:0.5,ladder:55,pump:45,riser:60,drops:""}],
@@ -505,8 +505,8 @@ for(const [label,values] of [
   if(!$("bpm").value) $("bpm").value=$("sourceBpm").value;
   if($("drive").checked && span>0){
     const bars=Math.floor(span*Number($("sourceBpm").value)/240);
-    $("first").value=Math.max(1,Math.min(64,Math.floor(bars*.8)));
-    $("rise").value=Math.min(32,+$("first").value);
+    $("first").value=Math.max(1,Math.min(24,Math.floor(bars*.8)));
+    $("rise").value=Math.min(8,+$("first").value);
   }
   $("cue").checked=true;draw();
 });

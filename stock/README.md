@@ -16,7 +16,7 @@ Use Tape next to the bottom play button for 100–300% playback. Pitch rises wit
 
 Try **Peak time** for a hard-trance opening or **Juno + 303** for chorus chords and a sliding resonant sequence. The presets ask the model to keep the beat under successive layers. Original BANGER keeps its own description. In Remix, **Continuous drive** preserves the source rhythm and **Peak drive** adds a synthesized beat. See [Remix](../remix/README.md).
 
-A fresh Dancecore preset targets seven minutes (3:30 at double speed). Choose 6, 7, 8 minutes or Auto, or enter a custom target in Advanced. A shorter maximum still wins. Existing duration choices and loaded cover lengths are respected. Use New lyrics to redraw a draft after changing length. Long drafts alternate a second hook, MC verses, breaks and choruses. Section tags and production notes guide Flash without fixing exact times.
+A fresh Dancecore preset targets 5:30 (2:45 at double speed). Choose 6, 7, 8 minutes or Auto, or enter a custom target in Advanced. A shorter maximum still wins. Existing duration choices and loaded cover lengths are respected. Use New lyrics to redraw a draft after changing length. Long drafts alternate a second hook, MC verses, breaks and choruses. Section tags and production notes guide Flash without fixing exact times.
 
 For audible edits on an existing song, open Remix, send the current song to A and select Switchback under Build → drop. Check the source tempo and offset. Preview a transition and render the WAV. These edits only affect the Remix render.
 
@@ -42,17 +42,17 @@ Run `python -m unittest discover -s stock` from the repository root. The form te
 
 Stop the service and run python3 stock/recover.py from the checkout. It checks the installed executable byte for byte against the known erroneous edit of the original backup. It refuses unrelated files. It tests a copy of the backup with --version, keeps the damaged executable in a separate directory, then replaces the installed executable with a fresh copy of the backup. No models, environments or songs are changed.
 
-## Portrait layout and Classic trance
+## Portrait layout and FL Studio extras
 
 In portrait windows at least 800 CSS pixels wide, Compose and Library share the top row and scroll independently. Current Song spans both columns below. Narrow phones and landscape windows keep their existing layout.
 
-Open Dancecore, choose Juno + 303 or Peak time, and enable **Use four-part A minor score in Flash**. A fresh song uses the ABC score in place of automatic notation. Clear any cover reference and leave key and metre blank or set A minor and 4/4. Blank tempo and length use 130 BPM and 420 seconds. Short songs compress the buildup. Next theme cycles through three motifs. Save ABC downloads their notation.
+Dancecore lets Flash write its own song. The fixed four-part A minor score, global octave instruction and synthetic theme generator have been removed. For a fresh composition leave Reference empty. Request fewer drums is optional and may still generate drums. Leave it unchecked for a full bassline and beat.
 
-The first lead plays alone, a syncopated answer enters after a quarter of the build, the high counterline at halfway and a sustained fourth part at the peak. Each line stays active thereafter. Choose 32, 64 or 96 bars. At 130 BPM and 2× tape speed, 64 bars take about 59 seconds. The octave-down option affects the written synth parts and local synth WAV. It cannot correct the pitch of generated vocals.
+In Dancecore, expand **FL Studio · extra parts from a finished song**. Select a finished take and check its source BPM. Build extras reads the audio locally and estimates strong midrange pitches twice per beat. It creates two short answering patterns as MIDI tracks and a separate stereo synth WAV with rhythmic ducking. This is approximate pitch tracking, especially for vocals, chords, noisy material or a drifting beat. It does not isolate stems or change your song. Preview the mix with the main player paused and use the extra level slider to compare. Clear extras stops preview, cancels work and removes the local links.
 
-Drumless asks Flash for a pulsing arrangement with no percussion. Its wording is applied at submission. Model adherence varies. **Render synth WAV** runs separately in a browser worker and always produces only the synth parts at source speed. It uses detuned saw and pulse waves, resonant filtering, stereo modulation, echo and quarter-note volume ducking. This is an original synth arrangement, independent of the generated song. Click the resulting download link or use the audio preview. Seven minutes at 48 kHz stereo, 16-bit uses about 81 MB.
+Import the original and extra WAV at the same start point and apply matching tape speed in FL Studio. The MIDI is at source tempo and uses separate channels for the two parts. Choose your own synths and edit any stray notes. The octave checkbox only lowers these exports and never affects Flash, the original audio, the normal download or the vocals. Enable before building extras if planning to pitch the WAVs up with 2× tape playback. Tape playback still raises the whole mix as usual.
 
-Run `node stock/test_trance.cjs` to check the bar counts, octave transposition and pumping envelope.
+Run `node stock/test_trance.cjs` for pitch detection, MIDI and separate WAV checks.
 
 ## Sound selection and text length
 

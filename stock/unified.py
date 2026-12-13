@@ -45,7 +45,6 @@ def enhance(page, exact=False):
     if exact:
         page = page.replace(b"<head>", b'<head><meta name="ace-exact" content="yes">', 1)
     return page.replace(b"</body>", b'<script src="/extras/dancecore.js"></script>'
-                        b'<script src="/extras/trance.js"></script>'
                         b'<script src="/extras/toolbar.js"></script></body>', 1)
 
 

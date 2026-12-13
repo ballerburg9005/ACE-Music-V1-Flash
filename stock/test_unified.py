@@ -37,7 +37,8 @@ class Flash(BaseHTTPRequestHandler):
             data = io.BytesIO()
             with wave.open(data,"wb") as wav:
                 wav.setparams((1,2,48000,0,"NONE","NONE"))
-                wav.writeframes(b"\0\0"*48000)
+                import math, struct
+                wav.writeframes(b"".join(struct.pack("<h",int(8000*math.sin(2*math.pi*440*i/48000))) for i in range(48000)))
             mime,body = "audio/wav",data.getvalue()
         elif path.startswith("/api/"):
             body = b'{"workspaces":[{"id":"default","name":"Local"}],"playlists":[],"sessions":[],"more":false}'
@@ -122,7 +123,7 @@ class TestUnified(unittest.TestCase):
               const text=range.getClientRects()[0], b=box.getBoundingClientRect();
               return text.left>=b.right && Math.abs(text.top-b.top)<6;
             })""")
-            self.assertEqual(aligned,[True]*6)
+            self.assertEqual(aligned,[True]*5)
             page.fill('[name="caption"]',"Hands Up")
             lyrics='[name="lyrics"]'
             preset=page.get_by_role("button",name="Supersaw anthem")
@@ -131,7 +132,7 @@ class TestUnified(unittest.TestCase):
             self.assertEqual(page.inner_text('#ace-patches button[aria-pressed=true]'),"Supersaw anthem")
             first=page.input_value(lyrics)
             self.assertIn("[Verse]",first)
-            self.assertEqual(page.input_value('[name="duration"]'),"420")
+            self.assertEqual(page.input_value('[name="duration"]'),"330")
             self.assertEqual(first.count("[Chorus]"),4)
             self.assertIn("[Rap]",first)
             self.assertNotIn("[Breakdown]",first)
@@ -140,27 +141,29 @@ class TestUnified(unittest.TestCase):
             page.get_by_role("button",name="Juno + 303").click()
             self.assertEqual(page.inner_text('#ace-patches button[aria-pressed=true]'),"Juno + 303")
             acid=page.input_value('[name="caption"]')
-            for cue in ("Juno-106","TB-303","Continuous kick","rave lead"):
+            for cue in ("Juno-106","TB-303","steady kick","rave lead"):
                 self.assertIn(cue,acid)
             self.assertNotIn("silence",acid)
-            page.check("#ace-score")
+            self.assertEqual(page.locator("#ace-score").count(),0)
+            request="""el=>{const v=Object.fromEntries(new FormData(el));window.prepareDanceText(v);return v}"""
+            before=page.eval_on_selector("#form",request)
+            self.assertNotIn("score",before)
             page.check("#ace-ghost")
-            job=page.eval_on_selector("#form","el=>{const v=Object.fromEntries(new FormData(el));window.applyTranceScore(v);return v}")
-            self.assertTrue(job["abc"])
-            self.assertIn("Drumless trance",job["caption"])
-            self.assertNotIn("Continuous kick",job["caption"])
-            self.assertEqual(job["score"].count("V:"),4)
-            self.assertEqual(job["duration"],420)
-            self.assertEqual(job["score"].count("|"),4*228)
-            voices=page.evaluate("""abc=>ABCJS.parseOnly(abc)[0].lines.filter(l=>l.staff)[0].staff.length""",job["score"])
-            self.assertEqual(voices,4)
-            page.eval_on_selector('[name="duration"]','el=>el.value=4')
-            page.get_by_role("button",name="Render synth WAV").click()
-            page.locator("#ace-stem audio").wait_for()
-            self.assertEqual(page.locator("#ace-stem audio").evaluate("async a=>(await (await fetch(a.src)).blob()).size"),44+48000*4*4)
-            page.eval_on_selector('[name="duration"]','el=>el.value=420')
-            page.uncheck("#ace-score")
+            job=page.eval_on_selector("#form",request)
+            self.assertIn("melodic bassline",job["caption"])
+            self.assertNotIn("steady kick",job["caption"])
+            self.assertNotIn("score",job)
             page.uncheck("#ace-ghost")
+            page.eval_on_selector("#download","el=>el.dataset.session='a'.repeat(32)")
+            page.get_by_text("FL Studio · extra parts from a finished song",exact=True).click()
+            page.check("#ace-low")
+            page.get_by_role("button",name="Build extras from current song").click()
+            page.locator("#ace-stem a").first.wait_for(timeout=10000)
+            self.assertEqual(page.locator("#ace-stem a").count(),2)
+            self.assertEqual(page.eval_on_selector("#form",request),before)
+            page.get_by_role("button",name="Clear extras").click()
+            self.assertEqual(page.locator("#ace-stem a").count(),0)
+            self.assertEqual(page.eval_on_selector("#form",request),before)
             page.get_by_role("button",name="Peak time",exact=True).click()
             self.assertTrue(page.input_value('[name="caption"]').startswith("Peak-time"))
             self.assertNotEqual(page.input_value(lyrics),first)
@@ -215,7 +218,7 @@ class TestUnified(unittest.TestCase):
             preset.click()
             self.assertNotEqual(page.input_value('[name="caption"]'),payload["caption"].removeprefix("[Keep sound] "))
             request="""el=>{const v=Object.fromEntries(new FormData(el));
-              try{window.applyTranceScore(v);return v}catch(e){return {error:e.message}}}"""
+              try{window.prepareDanceText(v);return v}catch(e){return {error:e.message}}}"""
             # The generated preset can shrink before a single custom lyric changes.
             available=4096-len(page.input_value('[name="caption"]'))
             custom="ü"*(available+80)
