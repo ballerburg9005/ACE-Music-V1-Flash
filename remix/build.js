@@ -144,9 +144,29 @@ function bounce({channels,rate,p,clip,preview}) {
       if(pos<clip.length-1) extra+=sample(clip,pos)*rise*((p.volume??55)/100)*
         Math.min(1,roll/0.004,(period-roll)/0.005,(clip.length-pos)/rate/0.005);
     }
+    // Recut the last two beats in source time, before tape resampling.
+    // Blend each splice back to the dry signal to avoid clicks.
+    let cut=0,mix=0;
+    if(p.flip && building && timeLeft>gap){
+      const stop=next.end-gap;
+      const span=Math.min(beat*2,stop-next.start);
+      const elapsed=t-(stop-span);
+      if(elapsed>=0){
+        const mode=n%4;
+        const slices=[1,4,8,2][mode];
+        const size=span/slices;
+        const index=Math.floor(elapsed/size);
+        const pos=elapsed-index*size;
+        const reverse=mode===0 || (mode>=2 && index%2===1);
+        cut=stop-span+(reverse?size-pos:pos);
+        mix=Math.min(1,pos/.004,(size-pos)/.004)*next.amount;
+      }
+    }
     const filter=rise*p.filter/100;
     for(let ch=0;ch<2;ch++){
-      const x=read(channels[ch]||source,from*rate+i*speed);
+      const channel=channels[ch]||source;
+      let x=read(channel,from*rate+i*speed);
+      if(mix) x+=(read(channel,cut*rate)-x)*mix;
       lp[ch]+=alpha*(x-lp[ch]);
       let v=((x-filter*lp[ch])*pump+extra)*fade;
       if(Math.abs(v)>.94) v=Math.sign(v)*(.94+.06*Math.tanh((Math.abs(v)-.94)/.06));

@@ -384,6 +384,7 @@ for(const [id,title,value] of [["ladder","Climb across successive builds",55],["
 }
 function description(p) {
   if(!p.cue) return p.caption;
+  if(p.flip) return p.caption+". Fast reverse fills, repeated vocal cuts and accelerating rolls. Alternate four-bar and eight-bar builds with space for a rap verse.";
   return p.caption+". "+p.rise+"-bar crescendos "+(p.drops?"leading into drops after bars "+p.drops:"every "+p.cycle+" bars")+
     ", each bigger than the last. Ascending vocal hook, lifting pitch, accelerating snare roll, thinning bass"+
     (+p.gap?", "+p.gap+" beats of silence":"")+", then the kick and bass slam back together.";
@@ -391,7 +392,7 @@ function description(p) {
 let overrides={}, displayed=[], span=0;
 const localFields={localRise:"rise",localGap:"gap",localAmount:"amount"};
 function controls() {
-  const p={overrides:structuredClone(overrides),pick:$("pick").value,chop:$("chop").checked};
+  const p={flip:$("flip").checked,overrides:structuredClone(overrides),pick:$("pick").value,chop:$("chop").checked};
   if(!$("sourceBpm").checkValidity()) throw Error("Source BPM must be between 30 and 300.");
   for(const id of ["cycle","first","gap","speed","offset","rise","drops","ladder","pump","filter","riser","chopStart","volume","semitones"]){
     if(!$(id).checkValidity()) throw Error("Check "+id);
@@ -473,6 +474,7 @@ function draw(wanted=$("pick").value){
   }
 }
 for(const [label,values] of [
+  ["Switchback",{first:8,cycle:8,rise:1,gap:0.25,ladder:35,pump:58,riser:48,drops:""}],
   ["Rolling 8",{first:8,cycle:8,rise:2,gap:0.25,ladder:25,pump:55,riser:30,drops:""}],
   ["Hands Up",{first:16,cycle:16,rise:4,gap:0.5,ladder:55,pump:45,riser:60,drops:""}],
   ["Staircase",{first:16,cycle:16,rise:4,gap:1,ladder:80,pump:50,riser:75,drops:"16, 32, 44, 52, 60, 68, 76, 84, 92, 100"}],
@@ -480,7 +482,13 @@ for(const [label,values] of [
 ]) button($("patterns"),label,()=>{
   for(const [k,v] of Object.entries(values)){ $(k).value=v; $(k).oninput?.(); }
   overrides={};
-  if(!$("sourceBpm").value) $("sourceBpm").value=$("bpm").value || 145;
+  $("flip").checked=label==="Switchback";
+  if(label==="Switchback"){
+    // Include the full grid even if A is still loading. schedule skips late drops.
+    const pattern=[8,16,20,24,32,48,56,60,64];
+    $("drops").value=Array.from({length:12},(_,i)=>pattern.map(d=>d+i*64)).flat().join(", ");
+  }
+  if(!$("sourceBpm").value) $("sourceBpm").value=$("bpm").value || (label==="Switchback"?130:145);
   if(!$("bpm").value) $("bpm").value=$("sourceBpm").value;
   $("cue").checked=true;draw();
 });

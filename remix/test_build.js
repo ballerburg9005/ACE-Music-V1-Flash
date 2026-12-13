@@ -44,3 +44,14 @@ assert.equal(wet.length,dry.length);
 assert.equal(wet.readIntLE(44+6*96000,3),0);
 assert.ok(dry.readIntLE(44+6*96000,3)>0);
 console.log("300% tape pitch and duration, individual edits and dry comparison passed.");
+
+// Reverse the last two beats before drop one, retrigger before drop two.
+const ramp=Float32Array.from({length:rate*18},(_,i)=>i/(rate*36));
+const fx={...p,speed:100,gap:0,filter:0,pump:0,riser:0,ladder:0,flip:true};
+const flipped=Buffer.from(bounce({channels:[ramp],rate,p:fx}));
+const sampleAt=t=>flipped.readIntLE(44+6*Math.round(t*rate),3)/8388607;
+assert.ok(sampleAt(7.2)>sampleAt(7.8));
+assert.ok(Math.abs(sampleAt(15.125)-sampleAt(15.625))<1e-6);
+assert.ok(Math.abs(sampleAt(8.5)-8.5/36)<1e-6);
+assert.equal(flipped.length,44+6*ramp.length);
+console.log("Reverse, retrigger, return to beat and duration passed.");

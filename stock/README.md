@@ -14,6 +14,10 @@ Use Tape next to the bottom play button for 100–300% playback. Pitch rises wit
 
 ## Dancecore
 
+A fresh Dancecore preset targets seven minutes (3:30 at double speed). Choose 6, 7, 8 minutes or Auto, or enter a custom target in Advanced. A shorter maximum still wins. Existing duration choices and loaded cover lengths are respected. Use New lyrics to redraw a draft after changing length. Long drafts alternate a second hook, MC verses, breaks and choruses. Section tags and production notes guide Flash without fixing exact times.
+
+For audible edits on an existing song, open Remix, send the current song to A and select Switchback under Build → drop. Check the source tempo and offset. Preview a transition and render the WAV. These edits only affect the Remix render.
+
 Happy & silly starts enabled for the synth presets. It adds a visible prompt about bouncy synth hops, comic pitch scoops and a sunny chorus. Original BANGER loads the original 130 BPM description verbatim and unchecks the bias. Check it again to hear a more playful interpretation. The bias is a prompt suggestion and leaves the model weights and key setting alone.
 
 Leave lyrics blank for an editable English template draft. Select Deutsch for German lyrics or Instrumental when empty to skip generation. New lyrics changes the hook and verses. Edited words are protected. Turn on Dancecore and pick Supersaw anthem, Rubber donk or Rave siren. The preset replaces the description and sets 130 BPM in 4/4. You can edit it or undo the preset. Switching off Dancecore alone changes sampling.

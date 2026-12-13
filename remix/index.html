@@ -79,6 +79,8 @@
 <p>Four beats make a bar here. Custom drops override the first and repeat fields. Picking a new pattern clears individual drop edits. At 150 BPM, a drop after 16 bars lands at 25.6 seconds. Offset shifts the grid to match the first kick. Speed raises pitch and tempo together.</p></details>
 <div class="row"><label>Source BPM<input type="number" id="sourceBpm" min="30" max="300" step="any" placeholder="e.g. 145"></label><button id="detect">Estimate A BPM</button></div>
 <div id="patterns" class="row"></div>
+<label><input type="checkbox" id="flip"> Reverse &amp; stutter fills</label>
+<small>Switchback packs the drops closer, then leaves room for a verse. The last beats before a drop alternate between rewind, repeated slices and forward/back cuts. Check the source BPM before rendering.</small>
 <div class="grid">
 <label>First drop · bars elapsed<input id="first" type="number" value="16" min="1" max="256"></label>
 <label>Repeat interval · bars<input id="cycle" type="number" value="16" min="2" max="256"></label>
