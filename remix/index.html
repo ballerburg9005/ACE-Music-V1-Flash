@@ -79,6 +79,13 @@
 <p>Four beats make a bar here. Custom drops override the first and repeat fields. Picking a new pattern clears individual drop edits. At 150 BPM, a drop after 16 bars lands at 25.6 seconds. Offset shifts the grid to match the first kick. Speed raises pitch and tempo together.</p></details>
 <div class="row"><label>Source BPM<input type="number" id="sourceBpm" min="30" max="300" step="any" placeholder="e.g. 145"></label><button id="detect">Estimate A BPM</button></div>
 <div id="patterns" class="row"></div>
+<label><input type="checkbox" id="drive"> Continuous drive · layer builds over A</label>
+<small>Keep the source playing through every peak. Upper-frequency echoes, a rising roll and open hats add energy. Bass cut, silence, pump and reverse edits are bypassed while enabled. Uses the groove already in A.</small>
+<div id="driveMix" hidden>
+<small>Peak drive adds a synthesized kick, offbeat hats and an accelerating percussion layer. Match the source BPM and offset to A. If the kicks clash, lower reinforcement. Choose the original tonic for an optional sliding acid sequence. Leave it off if unsure.</small>
+<div id="driveLevels"></div>
+<label>Acid root · source key<select id="acidRoot"><option value="">Off</option></select></label>
+</div>
 <label><input type="checkbox" id="flip"> Reverse &amp; stutter fills</label>
 <small>Switchback packs the drops closer, then leaves room for a verse. The last beats before a drop alternate between rewind, repeated slices and forward/back cuts. Check the source BPM before rendering.</small>
 <div class="grid">

@@ -14,13 +14,15 @@ Use Tape next to the bottom play button for 100–300% playback. Pitch rises wit
 
 ## Dancecore
 
+Try **Peak time** for a hard-trance opening or **Juno + 303** for chorus chords and a sliding resonant sequence. The presets ask the model to keep the beat under successive layers. Original BANGER keeps its own description. In Remix, **Continuous drive** preserves the source rhythm and **Peak drive** adds a synthesized beat. See [Remix](../remix/README.md).
+
 A fresh Dancecore preset targets seven minutes (3:30 at double speed). Choose 6, 7, 8 minutes or Auto, or enter a custom target in Advanced. A shorter maximum still wins. Existing duration choices and loaded cover lengths are respected. Use New lyrics to redraw a draft after changing length. Long drafts alternate a second hook, MC verses, breaks and choruses. Section tags and production notes guide Flash without fixing exact times.
 
 For audible edits on an existing song, open Remix, send the current song to A and select Switchback under Build → drop. Check the source tempo and offset. Preview a transition and render the WAV. These edits only affect the Remix render.
 
 Afterhours adds late-night club cues. Supersaw anthem cycles through three lead and bass arrangements. The vocal version requests a smoky low alto and gravelly MC. Tape speed raises both voices, especially above 200%. Original BANGER preserves the original description and unchecks the bias. Use New lyrics for fresh English or German club lines. Clear old drafts first if they came from a previous session.
 
-Leave lyrics blank for an editable English template draft. Select Deutsch for German lyrics or Instrumental when empty to skip generation. New lyrics changes the hook and verses. Edited words are protected. Turn on Dancecore and pick Supersaw anthem, Rubber donk or Rave siren. The preset replaces the description and sets 130 BPM in 4/4. You can edit it or undo the preset. Switching off Dancecore alone changes sampling.
+Leave lyrics blank for an editable English template draft. Select Deutsch for German lyrics or Instrumental when empty to skip generation. New lyrics changes the hook and verses. Selecting a preset refreshes untouched drafts unless Keep draft is checked. Edited words are protected. Each language has 16 hook pairs. Recent selections are tracked by index in this browser to reduce repeats. A chorus repeats within its own song. Turn on Dancecore and pick Supersaw anthem, Rubber donk or Rave siren. The preset replaces the description and sets 130 BPM in 4/4. You can edit it or undo the preset. Switching off Dancecore alone changes sampling.
 
 On a matching managed Flash installation, presets also enable Keep exact sound prompt. This sends the editable description through planning to music and audio generation. It cannot guarantee an instrument or timing. A compatible worker uses the checkout's LM code in the installed runtime. To use the original planner, run `ACE_STOCK_LM=1 bash stock/launch.sh`. Unrecognized installations use the original planner automatically.
 

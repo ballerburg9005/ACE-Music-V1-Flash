@@ -55,3 +55,19 @@ assert.ok(Math.abs(sampleAt(15.125)-sampleAt(15.625))<1e-6);
 assert.ok(Math.abs(sampleAt(8.5)-8.5/36)<1e-6);
 assert.equal(flipped.length,44+6*ramp.length);
 console.log("Reverse, retrigger, return to beat and duration passed.");
+
+// Continuous drive must bypass cuts even with a saved aggressive edit.
+const drive={...fx,drive:true,gap:2,pump:100,filter:100,riser:0,overrides:{4:{gap:3}}};
+const kept=Buffer.from(bounce({channels:[ramp],rate,p:drive}));
+assert.deepEqual(kept,Buffer.from(bounce({channels:[ramp],rate,p:{...drive,dry:true}})));
+const quiet=new Float32Array(rate*10);
+const layer=opts=>Buffer.from(bounce({channels:[quiet],rate,p:{...drive,...opts}}));
+const drums=layer({reinforce:55});
+for(const t of [0,1,6,7,7.5,8,8.5,9]){
+  const start=44+Math.round(t*rate)*6;
+  assert.ok(drums.subarray(start,start+1200*6).some(v=>v));
+}
+assert.notDeepEqual(layer({acidRoot:"0",reinforce:55}),drums);
+assert.deepEqual(layer({acidRoot:"",reinforce:55}),drums);
+assert.notDeepEqual(layer({riser:52}),layer({riser:0}));
+console.log("Continuous drive bypass, kick across peaks, optional acid and build layers passed.");

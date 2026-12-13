@@ -6,7 +6,11 @@ For standalone use, run `python3 remix/studio.py` from the repo and open http://
 
 ## Start with an existing recording
 
-Choose a file or drag one into A. Use **Hands Up** for regular builds, **Staircase** for progressively closer drops, or **Finale** for a longer crescendo. Enter the recording's original BPM or estimate it. The estimator folds low-frequency transients onto an integer beat grid, biased toward dance tempos. Check the kick alignment, particularly on intros, swing, half-time beats and tempo changes. It cannot identify the musical downbeat reliably. The offset moves the entire grid in seconds.
+Choose a file or drag one into A.
+
+**Continuous drive** layers upper-frequency echoes, rolls and open hats over the recording. **Peak drive** adds synthesized kick and hats on the source grid. Both bypass the silence, reverse cuts, bass cut and extra volume pumping. Check the original BPM and offset, then compare Hear selected build with Hear original at speed. Lower reinforcement if the kicks clash. For a sliding resonant synth line, choose the original key’s root before tape speedup. The sequence uses fifths and octaves and does not follow key changes. Leave the root off for drums alone. Render A + builds creates a separate WAV. These effects run in Remix only.
+
+Use **Hands Up** for regular builds, **Staircase** for progressively closer drops, or **Finale** for a longer crescendo. Enter the recording's original BPM or estimate it. The estimator folds low-frequency transients onto an integer beat grid, biased toward dance tempos. Check the kick alignment, particularly on intros, swing, half-time beats and tempo changes. It cannot identify the musical downbeat reliably. The offset moves the entire grid in seconds.
 
 **Hear selected build** previews a transition. Pick it in the graph or the menu. Enter an individual length, break or intensity to override the global controls. Reset this drop clears only that transition. Switching pattern clears individual edits. **Hear original at speed** compares the same passage at the same tempo. **Render A → WAV** processes the loaded audio in your browser and adds a 48 kHz stereo 24-bit take. No model needs to be running. A stays unchanged. Custom drop positions are elapsed 4/4 bars from the grid offset. At 150 BPM, 16 bars means 25.6 seconds into the input. Speed 125% moves that drop to 20.48 seconds and raises the pitch with the tempo.
 

@@ -15,7 +15,7 @@ function schedule(p, seconds) {
     if(end<=0 || end>=seconds) continue;
     const edit=p.overrides?.[d] || {};
     const rise=edit.rise ?? +p.rise;
-    const gap=edit.gap ?? +p.gap;
+    const gap=p.drive?0:(edit.gap ?? +p.gap);
     const start=Math.max(result.length?result.at(-1).end+bar/4:0,end-rise*bar);
     if(end-start<=gap*bar/4+0.02) throw Error("Drops too close for this break.");
     result.push({start,end,bar:d,gap,amount:edit.amount});
@@ -86,7 +86,17 @@ function bounce({channels,rate,p,clip,preview}) {
   tag(0,"RIFF");u32(4,out.byteLength-8);tag(8,"WAVEfmt ");u32(16,16);u16(20,1);u16(22,2);
   u32(24,rate);u32(28,rate*6);u16(32,6);u16(34,24);tag(36,"data");u32(40,count*6);
   let n=0,random=12345,hiss=0,alpha=0,sweep=0,clipStart=0;
-  const lp=[0,0];
+  const lp=[0,0], echoLow=[0,0];
+  const echoAlpha=1-Math.exp(-2*Math.PI*850*speed/rate);
+  let noiseLow=0;
+  const drums=(p.reinforce||0)/100;
+  const root=p.acidRoot!=="" && p.acidRoot!=null ? 65.4064*2**(+p.acidRoot/12) : 0;
+  // Root, fifth and octave work over major and minor. Tied steps glide.
+  const riff=[0,0,12,7,0,12,0,19,12,0,7,12,0,7,0,12];
+  const notes=riff.map(semi=>root*2**(semi/12));
+  const dt=speed/rate;
+  let osc=0,hz=root,low=0,band=0;
+  const glide=1-Math.exp(-dt/.022);
   const bank=speed===1?null:kernel(speed);
   function read(x,pos){
     if(!bank) return x[Math.floor(pos)];
@@ -128,7 +138,7 @@ function bounce({channels,rate,p,clip,preview}) {
     const fade=building && gap>0?Math.min(1,Math.max(0,(timeLeft-gap)/0.012))
       :n && map[n-1].gap>0?Math.min(1,since/0.003):1;
     const phase=((t-p.offset)/beat%1+1)%1;
-    const pump=1-p.pump/100*(0.35+0.65*rise)*Math.sin(Math.PI*Math.min(1,phase*2))**2;
+    const pump=p.drive?1:1-p.pump/100*(0.35+0.65*rise)*Math.sin(Math.PI*Math.min(1,phase*2))**2;
     if(!(i%32)){
       alpha=1-Math.exp(-2*Math.PI*(45+1100*rise**3)/rate);
       sweep=1-Math.exp(-2*Math.PI*(120+7300*rise**3)/rate);
@@ -138,7 +148,7 @@ function bounce({channels,rate,p,clip,preview}) {
     hiss+=sweep*(noise-hiss);
     const period=beat/(progress>.875?8:progress>.65?4:progress>.35?2:1);
     const roll=(period-timeLeft%period)%period;
-    let extra=rise*rise*p.riser/100*(0.13*hiss+0.16*noise*Math.exp(-roll*75));
+    let extra=p.drive?0:rise*rise*p.riser/100*(0.13*hiss+0.16*noise*Math.exp(-roll*75));
     if(clip && building) {
       const pos=clipStart+roll*rate*2**(progress*(p.semitones??12)/12);
       if(pos<clip.length-1) extra+=sample(clip,pos)*rise*((p.volume??55)/100)*
@@ -147,7 +157,7 @@ function bounce({channels,rate,p,clip,preview}) {
     // Recut the last two beats in source time, before tape resampling.
     // Blend each splice back to the dry signal to avoid clicks.
     let cut=0,mix=0;
-    if(p.flip && building && timeLeft>gap){
+    if(!p.drive && p.flip && building && timeLeft>gap){
       const stop=next.end-gap;
       const span=Math.min(beat*2,stop-next.start);
       const elapsed=t-(stop-span);
@@ -162,11 +172,55 @@ function bounce({channels,rate,p,clip,preview}) {
         mix=Math.min(1,pos/.004,(size-pos)/.004)*next.amount;
       }
     }
-    const filter=rise*p.filter/100;
+    // Continuous drive leaves the source on its original grid. Only the
+    // added upper layers move, with a four-bar release over the next phrase.
+    let send=0;
+    if(p.drive){
+      const tail=n ? map[n-1].amount*Math.max(0,1-since/(16*beat)) : 0;
+      const intensity=p.riser/100;
+      const offbeat=(phase+.5)%1;
+      noiseLow+=echoAlpha*(noise-noiseLow);
+      const bright=noise-noiseLow;
+      const openHat=Math.exp(-offbeat*12);
+      const crash=Math.exp(-since*4);
+      extra+=rise*rise*intensity*(.13*(hiss-noiseLow)+.16*bright*Math.exp(-roll*75))+
+        tail*intensity*bright*(.10*openHat+.19*crash);
+      send=intensity*(.25*rise+.36*tail);
+      if(t>=+p.offset && (drums || root)){
+        const tick=(t-p.offset)/beat*4;
+        const step=Math.floor(tick)%16;
+        const frac=tick-Math.floor(tick);
+        const sec=phase*beat;
+        const attack=Math.min(1,sec/.002);
+        const kick=Math.sin(2*Math.PI*(54*sec+2.8*(1-Math.exp(-sec*58))))*attack*Math.exp(-sec*17);
+        const hat=bright*(.10*openHat+.06*Math.exp(-frac*13)*(step%2));
+        extra+=drums*(.42*kick+hat*(1+tail*.65)+.07*bright*Math.exp(-sec*180));
+        if(root){
+          const slide=step===3 || step===7 || step===11;
+          hz=slide?hz+glide*(notes[step]-hz):notes[step];
+          osc=(osc+dt*hz)%1;
+          const accent=step===2 || step===7 || step===14;
+          const env=Math.exp(-frac*(slide?1.2:4));
+          const cutoff=260+(420+rise*1900+tail*1100)*(env+(accent ? .45 : 0));
+          const f=2*Math.sin(Math.PI*Math.min(.12,cutoff*dt));
+          low+=f*band;
+          band+=f*((2*osc-1)-low-.32*band);
+          const gate=slide?1:Math.min(1,frac*25,(1-frac)*8);
+          extra+=(p.acidMix??40)/100*.22*gate*(.32+.68*env)*Math.tanh(low*1.6);
+        }
+      }
+    }
+    const filter=p.drive?0:rise*p.filter/100;
     for(let ch=0;ch<2;ch++){
       const channel=channels[ch]||source;
       let x=read(channel,from*rate+i*speed);
       if(mix) x+=(read(channel,cut*rate)-x)*mix;
+      if(p.drive && send>0){
+        const delay=(ch===0 ? .75 : 1.5)*beat;
+        const delayed=t>=delay?read(channel,(t-delay)*rate):0;
+        echoLow[ch]+=echoAlpha*(delayed-echoLow[ch]);
+        x+=send*(delayed-echoLow[ch]);
+      }else echoLow[ch]=0;
       lp[ch]+=alpha*(x-lp[ch]);
       let v=((x-filter*lp[ch])*pump+extra)*fade;
       if(Math.abs(v)>.94) v=Math.sign(v)*(.94+.06*Math.tanh((Math.abs(v)-.94)/.06));

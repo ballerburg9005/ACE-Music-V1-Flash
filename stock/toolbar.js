@@ -141,7 +141,7 @@
   const choices=document.createElement("div");
   choices.id="ace-patches";
   const hint=document.createElement("p");
-  hint.textContent="Original BANGER loads the exact original prompt and turns off Afterhours. Check it again to add the club bias. Presets replace the description. Sets 130 BPM and 4/4. An empty lyrics box gets an editable local template draft. Choose a language before applying. New lyrics rolls another draft. Your own words stay untouched. Edit the result before generating. Undo preset restores your description. Dancecore OFF only resets sampling.";
+  hint.textContent="Original BANGER loads the exact original prompt and turns off Afterhours. Check it again to add the club bias. Presets replace the description. Sets 130 BPM and 4/4. An empty lyrics box gets an editable local template draft. Choose a language before applying. Presets refresh unedited drafts. New lyrics draws another draft. Your own words stay untouched. Edit the result before generating. Undo preset restores your description. Dancecore OFF only resets sampling.";
   const exactAvailable=!!document.querySelector('meta[name="ace-exact"]');
   const exact=document.createElement("input");
   exact.type="checkbox";
@@ -152,6 +152,10 @@
   const feedback=document.createElement("small");
   feedback.style.display="block";
   panel.append(title,hint,choices,lockLabel,feedback);
+  const grooveNote=document.createElement("small");
+  grooveNote.textContent="For maximum energy choose Peak time. Juno + 303 builds over a steady kick. The acid riff opens up, then the rave lead joins it. Use New lyrics for the updated arrangement. For an existing take, try Remix → Continuous drive.";
+  grooveNote.style.display="block";
+  panel.insertBefore(grooveNote,choices);
   const caption=fields.namedItem("caption");
   (caption.closest("label")||caption).after(panel);
   const prefix="[Keep sound] ";
@@ -170,7 +174,7 @@
   }));
   let original;
   const banger="Ridiculously overcooked 90s eurodance BANGER, 130 bpm, minor key with multiple creamy key modulations, plastic supersaw stacks, screaming rave stabs, massive crowd shout-outs, theatrical spoken lines, hyper-emotional female diva hook, naive bubblegum harmony, extreme ups and downs, fake cinematic breakdown into nuclear chorus explosion, absurd risers every 8 bars, violent sidechain pump, toy keyboard rave leads, melodramatic club opera energy, stadium-size stupid anthem drop, raw no reverb, clown-like leads and shouting, Snap September Crazy Frog Blümchen Trust Me Pandora 21st Century Digital Girl donk Optical Vibes Busted Crunk  Eastside Boyz, LAZERSYNTHS DONK DONK DONK";
-  const joy="Sweaty, euphoric after-hours Eurodance. Flirtatious, cocky, decadent. Bittersweet minor chords under a rush of pure pleasure, sly rhythmic pauses and a reckless grin. ";
+  const joy="Sweaty, euphoric after-hours Eurodance. Flirtatious, cocky, decadent. Bittersweet minor chords under a rush of pure pleasure, syncopated vocal pickups and a reckless grin. ";
   const happy=document.createElement("input");
   happy.type="checkbox";
   happy.id="ace-happy";
@@ -183,19 +187,21 @@
     if(base.trim()) assign("caption",(happy.checked?joy:"")+base);
   };
   const patches={
+    "Peak time":"Peak-time 1995 hard trance collides with Eurodance. Full force from beat one. A huge short distorted kick locks to a galloping sixteenth-note bass. Stabbing Juno-106 minor chords, screaming pitched hoover, a TB-303 riff sliding up the octave. Every two bars the acid answers the vocal. Each eight-bar rise opens the filter wider until a piercing high rave melody breaks through.",
+    "Juno + 303":"Old-school acid Eurodance. Warm Juno-106 pulse-width chords with wide stereo chorus stab on the offbeats. A separate TB-303 plays a syncopated sixteenth-note saw sequence in the midrange, with octave slides, tied notes and sharp accents. Its resonant filter opens across eight bars. A screaming octave rave lead answers the acid riff at the peak.",
     "Original BANGER":banger,
-    "Supersaw anthem":"Late 90s to early 00s Scandinavian club single. A wide detuned JP-8000 supersaw plays a syncopated two-bar minor hook. A glassy FM pluck anticipates the downbeat. Leave a hole on beat three for a sliding octave bass lick. On the return a narrow nasal saw answers the big stereo lead.",
+    "Supersaw anthem":"Late 90s to early 00s Scandinavian club single. A wide detuned JP-8000 supersaw plays a syncopated two-bar minor hook. A glassy FM pluck anticipates the downbeat. Slide the lead up an octave on beat three. On the return a narrow nasal saw answers the big stereo lead.",
     "Rubber donk":"A loud hollow pitched donk bass plays a syncopated two-note riff between the kicks. Metallic rubbery attack, short bouncing tail, exaggerated octave jumps. A shrill detuned saw fanfare copies the bass riff in the chorus.",
     "Rave siren":"A pitch-bent laser synth dives into an offbeat stab. Short sampled rave chords trade with a resonant acid line. A low hoover sweeps up behind an octave-jumping saw riff on the drop."
   };
   const sawVariants=[
     patches["Supersaw anthem"],
-    "Early 00s Nordic Eurodance. A filtered JP-8000 supersaw opens in short syncopated bursts over a rubbery descending bassline. An icy digital bell shadows the vocal a sixth above, then takes over the refrain. Sudden dry mono bass solo.",
+    "Early 00s Nordic Eurodance. A filtered JP-8000 supersaw opens in short syncopated bursts over a rubbery descending bassline. An icy digital bell shadows the vocal a sixth above, then takes over the refrain. A dry mono bass ostinato runs underneath.",
     "Late 90s progressive Eurodance. A hoarse low saw riff bends up a fifth, answered by bright JP-8000 supersaw chords in a three-three-two rhythm. A gated choir pad ducks under the kick. The last chord hangs unresolved into the next verse."
   ];
   let sawIndex=0;
-  const rhythm="130 BPM, hard four-on-the-floor kick, hollow offbeat donk, deep pumping bass. Dry drums, clipped gated chords. Strip to kick and bass, then a second synth hook cuts across the first. One-bar reverse sweeps, double-time snare rush, fake drop, half-beat silence. Breakbeat switch, both hooks crash back together.";
-  const singers="Adult female lead, sultry smoky low alto, close breathy verses, teasing behind the beat, powerful chest-voice hook with a cool detached edge. A deep gravelly male MC cuts in with swaggering double-time rap and short barked ad-libs. Solo voices trade lines. Final hook up a semitone.";
+  const rhythm="130 BPM. Continuous four-on-the-floor kick and pumping offbeat bass at full strength through verses, builds and drops. The drums hold the same groove. Stack a new layer every four bars: ticking hats, climbing chord inversions, a tightening snare roll. The drop ADDS a wide rave hook over the still-running riff. Keep its tail under the next verse. Final peak combines both melodies.";
+  const singers="Adult female lead, sultry smoky low alto, urgent syncopated pickups, belted chest-voice hook, biting consonants and a raspy high sustain. A deep gravelly male MC cuts in with swaggering double-time rap and short barked ad-libs. Solo voices trade lines. Final hook doubled an octave higher.";
   const changed=["caption","bpm","timesignature","duration"];
   function assign(key,value){
     const el=fields.namedItem(key);
@@ -275,38 +281,106 @@
       bridge:"Morgengrauen, dein Hemd auf meiner Haut\nUnten dreht der DJ wieder laut"
     }
   };
-  let draft=null, lastHook="", draftLayout="";
+  bank.en.hooks.push(
+    "I got a fever in stereo\nTurn me up till the speakers blow",
+    "Red light, green light, make your move\nI can feel your pulse in the groove",
+    "I want a little more trouble tonight\nYou look so wrong in the right light",
+    "Your hands know my address\nTake me there in this black dress",
+    "Don't call me when the sun comes up\nCall me when the bass drops",
+    "One touch, I'm a live wire\nTwo more, set the room on fire",
+    "I can taste the static on your tongue\nTurn me on, turn me on",
+    "We came to spend our last regrets\nOn cheap champagne and cigarettes",
+    "How low can you go with me?\nUnderneath the frequency",
+    "Meet me on the other side\nWhere the good girls go for a ride",
+    "I said forever, I meant till five\nKeep that beautiful lie alive",
+    "Your love is a pirate station\nCutting through my conversation"
+  );
+  bank.de.hooks.push(
+    "Gib mir Ärger, gib mir Bass\nIch will alles, was ich sonst verpass",
+    "Nimm die Hände aus den Taschen\nLass uns gegenseitig überraschen",
+    "Mein Parfüm an deinem Kragen\nWas willst du morgen dazu sagen?",
+    "Dreh die Welt auf links mit mir\nDie Vernunft bleibt vor der Tür",
+    "Ich will dich in Stereo\nLinks ein Kuss und rechts sowieso",
+    "Du bist Gift für meinen Ruf\nUnd du schmeckst verdammt gut",
+    "Rotes Licht auf deiner Haut\nKeiner hört uns, viel zu laut",
+    "Ich geb dir keine Garantie\nSo wie heute war ich nie",
+    "Mach mich wach, mach mich wild\nBis der letzte Spiegel splittert",
+    "Kein Empfang im Untergrund\nLies die Antwort von meinem Mund",
+    "Zieh mich in den Laserstrahl\nAlles dreht sich noch einmal",
+    "Lüg mich an, ich hör dir zu\nKeiner lügt so schön wie du"
+  );
+  bank.en.verses.push(
+    "The bouncer knows me by my boots\nI cut the queue of shiny suits\nYou caught my eye across the bar\nNow I forget who drove the car",
+    "Your watch says London, mine says Rome\nNeither one of us is going home\nA siren sings below the floor\nI lose an earring by the door",
+    "You write a dare across the glass\nI let another record pass\nThe DJ lifts a single hand\nYour belt is warm against my hand",
+    "My phone is buzzing in my bag\nI let it ring and take a drag\nThe flash goes off, I turn away\nI like my secrets dressed in grey"
+  );
+  bank.de.verses.push(
+    "Am Eingang steht ein alter Freund\nDer hat von mir schon oft geträumt\nIch wink ihm zu, er lässt uns rein\nDer ganze Laden riecht nach Wein",
+    "Zwei schwarze Stempel auf der Haut\nDer Laden voll, die Luft verbraucht\nIch seh dich durch die Menge gehen\nAuf einmal bleibt die Zeit kurz stehen",
+    "Die letzte Bahn fährt ohne mich\nDie erste nehm ich auch noch nicht\nDu hast den Schlüssel zum Balkon\nUnd unten bebt der Stahlbeton",
+    "Du schreibst mir was ins nasse Glas\nIch wisch es weg, nur so zum Spaß\nDu legst die Hand auf meinen Arm\nIm Kühlraum wird es langsam warm"
+  );
+  bank.en.rap.push(
+    "Velvet on the rope, chrome on the heel\nI got a big mouth, she got a better deal\nTwo steps back when the siren calls\nShe got the whole place climbing walls",
+    "Front to the back, let the needle run\nHalf past four and we just begun\nSweat on the glass, ice on the chain\nHit that switch, make it rain again",
+    "Lipstick print on a VIP pass\nI talk fast, she moves twice as fast\nCash on the counter, coat in the cab\nI came to play, she ran up the tab"
+  );
+  bank.de.rap.push(
+    "Schlüssel auf den Tresen, zwei Gläser dazu\nAlle reden laut, aber keiner wie du\nIch komm mit der Crew, du kommst ganz allein\nUnd fünf Minuten später gehört dir der Verein",
+    "Kette aus Gold, aber Konto im Minus\nIch spiel den König, sie spielt die Venus\nSie lacht über mich, ich lach über sie\nZwei Stunden später stimmt die Chemie",
+    "Fenster beschlagen, die Anlage brennt\nDer Typ an der Tür tut so als ob er mich kennt\nSie zeigt auf den Bass, ich zeig auf die Bar\nEin Blick von ihr und die Sache ist klar"
+  );
+  bank.en.builds.push("Closer to the red line\nCloser, closer","Let it climb\nOne more time","Hands on my waist\nPick up the pace");
+  bank.de.builds.push("Höher mit dem Puls\nHöher, höher","Gib mir mehr\nMehr davon","Augen auf, Licht an\nZeig mir, was du kannst");
+  bank.en.calls.push("Still awake?\nAll night!","You first!\nWatch me.");
+  bank.de.calls.push("Noch wach?\nDie ganze Nacht!","Du zuerst!\nPass auf.");
+  bank.en.bridges=[bank.en.bridge,"If this is a mistake\nIt's my favourite one to make","The city wakes up beneath our feet\nI feel your heart against the beat"];
+  bank.de.bridges=[bank.de.bridge,"Wenn das ein Fehler war\nMach ich ihn gleich noch mal","Der Morgen kommt, die Luft wird knapp\nIch geb die Nacht noch lange nicht ab"];
+  // Store only indices of built-in lines. Never persist the user's lyrics.
+  const historyKey="ace.dance.lines.v1";
+  let used={};
+  try{used=JSON.parse(localStorage.getItem(historyKey)||"{}")||{};}catch{}
+  function nextLine(b,key,reserve=1){
+    const id=language.value+"."+key, list=b[key];
+    const recent=Array.isArray(used[id])?used[id].slice(-(list.length-reserve)):[];
+    const available=list.map((_,i)=>i).filter(i=>!recent.includes(i));
+    const index=available[Math.floor(Math.random()*available.length)];
+    used[id]=[...recent,index];
+    return list[index];
+  }
+  let draft=null, draftLayout="";
+  const pin=document.createElement("input");
+  pin.type="checkbox";pin.id="ace-pin";
+  const pinLabel=document.createElement("label");
+  pinLabel.append(pin," Keep draft when changing sounds");
+  panel.insertBefore(pinLabel,choices);
   function writeDraft(){
     const b=bank[language.value];
     const current=words.value;
     if(!b || (current!==draft && current.replace(/\[(Verse|Chorus|Hook|Build-Up|Drop|Bridge)\]/gi,"").trim())) return false;
     if(current!==draft) draftLayout=current.trim();
-    const pick=list=>list[Math.floor(Math.random()*list.length)];
-    const hook=pick(b.hooks.filter(h=>h!==lastHook));
-    lastHook=hook;
-    const pool=b.verses.slice();
-    const second=pick(b.hooks.filter(h=>h!==hook));
-    let rap=Math.floor(Math.random()*b.rap.length), call=0;
-    const longMix="Hook Verse Rap Build-Up Chorus Drop Break Verse Hook Rap Build-Up Drop Chorus Breakdown Bridge Build-Up Hook Drop Verse Rap Break Build-Up Chorus Drop Hook Chorus Outro";
+    const hook=nextLine(b,"hooks",3);
+    const second=nextLine(b,"hooks",3);
+    const longMix="Hook Verse Rap Build-Up Chorus Drop Chant Verse Hook Rap Build-Up Drop Chorus Pre-Chorus Build-Up Hook Drop Verse Rap Chant Build-Up Chorus Drop Hook Chorus Outro";
     const duration=Math.min(Number(target.value || (!explicitLength && get("reference-clear")?.hidden ? 420 : 0))||Infinity, Number(fields.namedItem("max_duration").value)||Infinity);
     const layout=draftLayout.match(/\[[^\]]+\]/g) || (duration<30?"Chorus Drop":duration<75?"Verse Build-Up Chorus Drop":duration>=300 && isFinite(duration)?longMix:
       "Verse Build-Up Chorus Drop Verse Build-Up Chorus Drop Bridge Chorus").split(" ").map(x=>"["+x+"]");
     draft=layout.map(tag=>{
       let line="";
       switch(tag.toLowerCase()){
-        case "[verse]":
-          if(!pool.length) pool.push(...b.verses);
-          line=pool.splice(Math.floor(Math.random()*pool.length),1)[0];break;
+        case "[verse]":line=nextLine(b,"verses",3);break;
         case "[chorus]":line=hook+"\n"+hook;break;
-        case "[rap]":line=b.rap[rap++%b.rap.length];break;
-        case "[break]":line=b.calls[call++%b.calls.length];break;
+        case "[rap]":line=nextLine(b,"rap",2);break;
+        case "[chant]":line=nextLine(b,"calls",2);break;
         case "[hook]":line=layout.length>15?second:hook;break;
         case "[outro]":line=hook.split("\n")[0];break;
-        case "[build-up]":line=pick(b.builds);break;
-        case "[bridge]":line=b.bridge;break;
+        case "[build-up]":line=nextLine(b,"builds",2);break;
+        case "[pre-chorus]":case "[bridge]":line=nextLine(b,"bridges",2);break;
       }
       return tag+(line?"\n"+line:"");
     }).join("\n\n");
+    try{localStorage.setItem(historyKey,JSON.stringify(used));}catch{}
     assign("lyrics",draft);
     return true;
   }
@@ -336,11 +410,13 @@
     }
     if(toggle && !toggle.disabled && toggle.getAttribute("aria-pressed")!=="true") toggle.click();
     if(!explicitLength && !target.value && get("reference-clear")?.hidden) assign("duration","420");
-    if(!words.value.trim() || (words.value!==draft && !words.value.replace(/\[[^\]]+\]/g,"").trim())) writeDraft();
+    if((words.value===draft && !pin.checked) || !words.value.trim() || (words.value!==draft && !words.value.replace(/\[[^\]]+\]/g,"").trim())) writeDraft();
     const vocal=words.value.replace(/\[[^\]]+\]/g,"").trim();
     if(lead===banger) happy.checked=false;
     const sound=name==="Supersaw anthem"?sawVariants[sawIndex++%sawVariants.length]:lead;
-    assign("caption",lead===banger?banger:(happy.checked?joy:"")+[sound,rhythm,vocal?singers:instrumental].join(" "));
+    const peak=name==="Peak time";
+    const mood=happy.checked?joy:"";
+    assign("caption",lead===banger?banger:(peak?sound+" "+mood:mood+sound+" ")+[rhythm,vocal?singers:instrumental].join(" "));
     assign("bpm","130");assign("timesignature","4");
     exact.checked=exactAvailable;
     syncLength();

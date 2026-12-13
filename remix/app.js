@@ -382,8 +382,14 @@ $("stop").onclick=()=>{
 for(const [id,title,value] of [["ladder","Climb across successive builds",55],["pump","Beat pumping",35],["filter","Bass cut before drop",90],["riser","Noise sweep + accelerating roll",50]]) {
   slider("fx",id,title,value);
 }
+slider("driveLevels","reinforce","Kick + hats reinforcement",0);
+slider("driveLevels","acidMix","Acid sequence",40);
+for(const [index,note] of "C C♯ D D♯ E F F♯ G G♯ A A♯ B".split(" ").entries()){
+  $("acidRoot").add(new Option(note,String(index)));
+}
 function description(p) {
   if(!p.cue) return p.caption;
+  if(p.drive) return p.caption+". Keep kick and offbeat bass pumping continuously. Build for "+p.rise+" bars by opening a sliding TB-303 acid riff over Juno chorus chords. Add a high rave lead on the downbeat while the rhythm continues.";
   if(p.flip) return p.caption+". Fast reverse fills, repeated vocal cuts and accelerating rolls. Alternate four-bar and eight-bar builds with space for a rap verse.";
   return p.caption+". "+p.rise+"-bar crescendos "+(p.drops?"leading into drops after bars "+p.drops:"every "+p.cycle+" bars")+
     ", each bigger than the last. Ascending vocal hook, lifting pitch, accelerating snare roll, thinning bass"+
@@ -392,7 +398,7 @@ function description(p) {
 let overrides={}, displayed=[], span=0;
 const localFields={localRise:"rise",localGap:"gap",localAmount:"amount"};
 function controls() {
-  const p={flip:$("flip").checked,overrides:structuredClone(overrides),pick:$("pick").value,chop:$("chop").checked};
+  const p={acidRoot:$("acidRoot").value,acidMix:+$("acidMix").value,reinforce:+$("reinforce").value,drive:$("drive").checked,flip:$("flip").checked,overrides:structuredClone(overrides),pick:$("pick").value,chop:$("chop").checked};
   if(!$("sourceBpm").checkValidity()) throw Error("Source BPM must be between 30 and 300.");
   for(const id of ["cycle","first","gap","speed","offset","rise","drops","ladder","pump","filter","riser","chopStart","volume","semitones"]){
     if(!$(id).checkValidity()) throw Error("Check "+id);
@@ -403,8 +409,9 @@ function controls() {
 }
 function syncEdit(){
   const entry=overrides[$("pick").value] || {};
+  for(const id of ["gap","filter","pump","flip"]) $(id).disabled=$("drive").checked;
   for(const [id,k] of Object.entries(localFields)){
-    $(id).disabled=!$("pick").value;
+    $(id).disabled=!$("pick").value || (id==="localGap" && $("drive").checked);
     $(id).value=entry[k]==null?"":k==="amount"?Math.round(entry[k]*100):entry[k];
   }
 }
@@ -439,6 +446,7 @@ $("markB").onclick=()=>{
 };
 function draw(wanted=$("pick").value){
   updateTape();
+  $("driveMix").hidden=!$("drive").checked;
   $("chopOptions").hidden=!$("chop").checked;
   const c=$("curve"),ctx=c.getContext("2d");
   ctx.clearRect(0,0,c.width,c.height);
@@ -474,6 +482,8 @@ function draw(wanted=$("pick").value){
   }
 }
 for(const [label,values] of [
+  ["Peak drive",{first:8,cycle:8,rise:4,gap:0,ladder:30,pump:0,filter:0,riser:62,reinforce:55,drops:""}],
+  ["Continuous drive",{reinforce:0,first:16,cycle:16,rise:8,gap:0,ladder:40,pump:0,filter:0,riser:52,drops:""}],
   ["Switchback",{first:8,cycle:8,rise:1,gap:0.25,ladder:35,pump:58,riser:48,drops:""}],
   ["Rolling 8",{first:8,cycle:8,rise:2,gap:0.25,ladder:25,pump:55,riser:30,drops:""}],
   ["Hands Up",{first:16,cycle:16,rise:4,gap:0.5,ladder:55,pump:45,riser:60,drops:""}],
@@ -482,18 +492,21 @@ for(const [label,values] of [
 ]) button($("patterns"),label,()=>{
   for(const [k,v] of Object.entries(values)){ $(k).value=v; $(k).oninput?.(); }
   overrides={};
+  const wasDrive=$("drive").checked;
+  $("drive").checked=label==="Continuous drive" || label==="Peak drive";
+  if(wasDrive && !$("drive").checked){$("filter").value=90;$("filter").oninput();}
   $("flip").checked=label==="Switchback";
   if(label==="Switchback"){
     // Include the full grid even if A is still loading. schedule skips late drops.
     const pattern=[8,16,20,24,32,48,56,60,64];
     $("drops").value=Array.from({length:12},(_,i)=>pattern.map(d=>d+i*64)).flat().join(", ");
   }
-  if(!$("sourceBpm").value) $("sourceBpm").value=$("bpm").value || (label==="Switchback"?130:145);
+  if(!$("sourceBpm").value) $("sourceBpm").value=$("bpm").value || (label==="Switchback"||$("drive").checked?130:145);
   if(!$("bpm").value) $("bpm").value=$("sourceBpm").value;
   $("cue").checked=true;draw();
 });
 document.addEventListener("input",e=>{
-  if(!["sourceBpm","bpm","seconds","cycle","first","rise","gap","speed","offset","drops","ladder","chop"].includes(e.target.id)) return;
+  if(!["sourceBpm","bpm","seconds","cycle","first","rise","gap","speed","offset","drops","ladder","chop","drive"].includes(e.target.id)) return;
   draw();
 });
 draw();
