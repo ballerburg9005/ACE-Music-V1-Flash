@@ -98,7 +98,7 @@
   const choices=document.createElement("div");
   choices.id="ace-patches";
   const hint=document.createElement("p");
-  hint.textContent="Choose a lead sound to replace the description. Sets 130 BPM and 4/4. Enter lyrics first for diva vocals or leave blank for an instrumental. Edit the result before generating. Undo preset restores your description. Dancecore OFF only resets sampling.";
+  hint.textContent="Choose a lead sound to replace the description. Sets 130 BPM and 4/4. An empty lyrics box gets an editable local template draft. Choose a language before applying. New lyrics rolls another draft. Your own words stay untouched. Edit the result before generating. Undo preset restores your description. Dancecore OFF only resets sampling.";
   const exactAvailable=!!document.querySelector('meta[name="ace-exact"]');
   const exact=document.createElement("input");
   exact.type="checkbox";
@@ -138,14 +138,104 @@
     const el=fields.namedItem(key);
     if(el){el.value=value;el.dispatchEvent(new Event("input",{bubbles:true}));}
   }
+  const language=document.createElement("select");
+  language.id="ace-lyrics-mode";
+  language.setAttribute("aria-label","Dancecore lyrics");
+  for(const [key,label] of [["en","Auto lyrics · English"],["de","Auto lyrics · Deutsch"],["off","Instrumental when empty"]]){
+    language.add(new Option(label,key));
+  }
+  panel.insertBefore(language,choices);
+  const bank={
+    en:{
+      verses:[
+        "Last bus gone, my shoes are cheap\nThe whole damn town is fast asleep\nI hit the bell on number nine\nYou bring the speakers, I'll bring mine",
+        "Somebody call the lost and found\nI lost my head inside that sound\nA little red light begins to blink\nThe kitchen sink is full of pink",
+        "The floor goes up, the rent comes down\nWe got the loudest flat in town\nThe man upstairs is banging back\nWe put his hammer on the track",
+        "Two paper cups, a plastic crown\nYou spin the ceiling upside down\nThe disco ball is running hot\nGive me everything you've got"
+      ],
+      hooks:[
+        "Ring ring, baby, let me in\nTurn the whole world round again",
+        "Boom boom, heartbeat on the wall\nOne more kiss and down we fall",
+        "Hey hey, satellite\nTake my heart for a ride tonight",
+        "La la louder, shake the floor\nLove me like a dinosaur"
+      ],
+      builds:["One more floor, one more floor\nEverybody through the door!","Higher, higher, let it fly\nThree, two, one, goodbye!"],
+      bridge:"When the lights go out\nI can hear you sing"
+    },
+    de:{
+      verses:[
+        "Der letzte Bus ist längst schon weg\nMein linker Schuh liegt noch im Dreck\nIch klingel Sturm im vierten Stock\nDer ganze Block hat wieder Bock",
+        "Der Nachbar hämmert an die Wand\nMit einer Pfanne in der Hand\nIch nehm das auf, ich bau das ein\nSo muss ein guter Rückschlag sein",
+        "Die Oma ruft den Hauswart an\nDer kommt im Trainingsanzug an\nEr stellt die Leiter in den Flur\nUnd tanzt darauf bis sieben Uhr",
+        "Der Kühlschrank hüpft im Viervierteltakt\nDer Dackel hat den Koffer gepackt\nDie ganze Küche hebt gleich ab\nIch geb dir alles, was ich hab"
+      ],
+      hooks:[
+        "Balla balla, wunderbar\nPlötzlich ist der Sommer da",
+        "Klingeling, ich steh vor dir\nDer ganze Block tanzt heut mit mir",
+        "Herz aus Plastik, voll auf Strom\nFlieg mit mir zum Mond, zum Mond",
+        "Hoch die Tassen, tief der Bass\nLiebe macht die Fenster nass"
+      ],
+      builds:["Immer höher, immer weiter\nAlle rauf auf meine Leiter!","Noch ein Stockwerk, dann ist Schluss\nDrei, zwei, eins, ein Kuss!"],
+      bridge:"Wenn die ganze Straße schweigt\nUnd der erste Vogel singt"
+    }
+  };
+  let draft=null, lastHook="", draftLayout="";
+  function writeDraft(){
+    const b=bank[language.value];
+    const current=words.value;
+    if(!b || (current!==draft && current.replace(/\[(Verse|Chorus|Hook|Build-Up|Drop|Bridge)\]/gi,"").trim())) return false;
+    if(current!==draft) draftLayout=current.trim();
+    const pick=list=>list[Math.floor(Math.random()*list.length)];
+    const hook=pick(b.hooks.filter(h=>h!==lastHook));
+    lastHook=hook;
+    const pool=b.verses.slice();
+    const duration=Math.min(...["duration","max_duration"].map(k=>Number(fields.namedItem(k)?.value)||Infinity));
+    const layout=draftLayout.match(/\[[^\]]+\]/g) || (duration<30?"Chorus Drop":duration<75?"Verse Build-Up Chorus Drop":
+      "Verse Build-Up Chorus Drop Verse Build-Up Chorus Drop Bridge Chorus").split(" ").map(x=>"["+x+"]");
+    draft=layout.map(tag=>{
+      let line="";
+      switch(tag.toLowerCase()){
+        case "[verse]":
+          if(!pool.length) pool.push(...b.verses);
+          line=pool.splice(Math.floor(Math.random()*pool.length),1)[0];break;
+        case "[chorus]":line=hook+"\n"+hook;break;
+        case "[hook]":line=hook;break;
+        case "[build-up]":line=pick(b.builds);break;
+        case "[bridge]":line=b.bridge;break;
+      }
+      return tag+(line?"\n"+line:"");
+    }).join("\n\n");
+    assign("lyrics",draft);
+    return true;
+  }
+  const instrumental="Instrumental. The synth carries the entire chorus melody.";
+  function syncVoice(){
+    if(!original) return;
+    const vocal=words.value.replace(/\[[^\]]+\]/g,"").trim();
+    const old=vocal?instrumental:singers;
+    if(caption.value.endsWith(old)) assign("caption",caption.value.slice(0,-old.length)+(vocal?singers:instrumental));
+  }
+  words.addEventListener("input",syncVoice);
+  language.addEventListener("change",()=>{
+    if(words.value!==draft && words.value.trim()) return;
+    if(language.value==="off"){
+      if(words.value===draft) assign("lyrics",draftLayout);
+    }else if(original || words.value===draft) writeDraft();
+    feedback.textContent=words.value.trim()?"Check your draft below.":"Lyrics left blank.";
+  });
+  button(choices,"New lyrics",()=>{
+    feedback.textContent=writeDraft()?"New editable draft. Repeated choruses share the same hook.":
+      "Select an auto language and clear existing lyrics first. Your text was kept.";
+  });
   for(const [name,lead] of Object.entries(patches)) button(choices,name,()=>{
     if(!original){
-      original={fields:changed.map(k=>[k,fields.namedItem(k)?.value||""]),exact:exact.checked,
+      original={lyrics:words.value,fields:changed.map(k=>[k,fields.namedItem(k)?.value||""]),exact:exact.checked,
         enabled:toggle?.getAttribute("aria-pressed")==="true"};
     }
     if(toggle && !toggle.disabled && toggle.getAttribute("aria-pressed")!=="true") toggle.click();
-    const vocal=words?.value.trim() && !/^\[instrumental\]$/i.test(words.value.trim());
-    assign("caption",[lead,rhythm,vocal?singers:"Instrumental. The synth carries the entire chorus melody."].join(" "));
+    if(!words.value.trim() || (words.value!==draft && !words.value.replace(/\[[^\]]+\]/g,"").trim())) writeDraft();
+    const vocal=words.value.replace(/\[[^\]]+\]/g,"").trim();
+    assign("caption",[lead,rhythm,vocal?singers:instrumental].join(" "));
     assign("bpm","130");assign("timesignature","4");
     exact.checked=exactAvailable;
     undo.disabled=false;
@@ -154,6 +244,7 @@
   });
   const undo=button(choices,"Undo preset",()=>{
     if(!original) return;
+    if(words.value===draft) assign("lyrics",original.lyrics);
     for(const [k,v] of original.fields) assign(k,v);
     exact.checked=original.exact;
     if(toggle && !toggle.disabled && original.enabled!==(toggle.getAttribute("aria-pressed")==="true")) toggle.click();

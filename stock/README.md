@@ -10,7 +10,7 @@ Open http://127.0.0.1:23765/ and hard-refresh once. Ignore the internal port pri
 
 ## Dancecore
 
-Enter lyrics first or leave them blank for an instrumental. Turn on Dancecore and pick Supersaw anthem, Rubber donk or Rave siren. The preset replaces the description and sets 130 BPM in 4/4. You can edit it or undo the preset. Switching off Dancecore alone changes sampling.
+Leave lyrics blank for an editable English template draft. Select Deutsch for German lyrics or Instrumental when empty to skip generation. New lyrics changes the hook and verses. Edited words are protected. Turn on Dancecore and pick Supersaw anthem, Rubber donk or Rave siren. The preset replaces the description and sets 130 BPM in 4/4. You can edit it or undo the preset. Switching off Dancecore alone changes sampling.
 
 On a matching managed Flash installation, presets also enable Keep exact sound prompt. This sends the editable description through planning to music and audio generation. It cannot guarantee an instrument or timing. A compatible worker uses the checkout's LM code in the installed runtime. To use the original planner, run `ACE_STOCK_LM=1 bash stock/launch.sh`. Unrecognized installations use the original planner automatically.
 
