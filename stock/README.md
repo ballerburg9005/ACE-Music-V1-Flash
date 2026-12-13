@@ -41,3 +41,15 @@ Run `python -m unittest discover -s stock` from the repository root. The form te
 ### Recover from the previous DiT binary edit
 
 Stop the service and run python3 stock/recover.py from the checkout. It checks the installed executable byte for byte against the known erroneous edit of the original backup. It refuses unrelated files. It tests a copy of the backup with --version, keeps the damaged executable in a separate directory, then replaces the installed executable with a fresh copy of the backup. No models, environments or songs are changed.
+
+## Portrait layout and Classic trance
+
+In portrait windows at least 800 CSS pixels wide, Compose and Library share the top row and scroll independently. Current Song spans both columns below. Narrow phones and landscape windows keep their existing layout.
+
+Open Dancecore, choose Juno + 303 or Peak time, and enable **Use four-part A minor score in Flash**. A fresh song uses the ABC score in place of automatic notation. Clear any cover reference and leave key and metre blank or set A minor and 4/4. Blank tempo and length use 130 BPM and 420 seconds. Short songs compress the buildup. Next theme cycles through three motifs. Save ABC downloads their notation.
+
+The first lead plays alone, a syncopated answer enters after a quarter of the build, the high counterline at halfway and a sustained fourth part at the peak. Each line stays active thereafter. Choose 32, 64 or 96 bars. At 130 BPM and 2× tape speed, 64 bars take about 59 seconds. The octave-down option affects the written synth parts and local synth WAV. It cannot correct the pitch of generated vocals.
+
+Drumless asks Flash for a pulsing arrangement with no percussion. Its wording is applied at submission. Model adherence varies. **Render synth WAV** runs separately in a browser worker and always produces only the synth parts at source speed. It uses detuned saw and pulse waves, resonant filtering, stereo modulation, echo and quarter-note volume ducking. This is an original synth arrangement, independent of the generated song. Click the resulting download link or use the audio preview. Seven minutes at 48 kHz stereo, 16-bit uses about 81 MB.
+
+Run `node stock/test_trance.cjs` to check the bar counts, octave transposition and pumping envelope.

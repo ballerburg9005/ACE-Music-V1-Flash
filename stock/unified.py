@@ -45,6 +45,7 @@ def enhance(page, exact=False):
     if exact:
         page = page.replace(b"<head>", b'<head><meta name="ace-exact" content="yes">', 1)
     return page.replace(b"</body>", b'<script src="/extras/dancecore.js"></script>'
+                        b'<script src="/extras/trance.js"></script>'
                         b'<script src="/extras/toolbar.js"></script></body>', 1)
 
 
@@ -71,7 +72,7 @@ class Unified(Handler):
         if path in ("/app.js", "/player.js", "/worklet.js"):
             return self.reply(200, (HERE.parent / "src/web" / path[1:]).read_bytes(),
                               "text/javascript; charset=utf-8")
-        scripts = {"/extras/dancecore.js":"dancecore.user.js", "/extras/toolbar.js":"toolbar.js"}
+        scripts = {"/extras/trance.js":"trance.js", "/extras/dancecore.js":"dancecore.user.js", "/extras/toolbar.js":"toolbar.js"}
         if path in scripts:
             return self.reply(200, (HERE / scripts[path]).read_bytes(), "text/javascript; charset=utf-8")
         conn = http.client.HTTPConnection(HOST, self.flash_port, timeout=900)

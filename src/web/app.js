@@ -965,6 +965,7 @@ async function startSong(extra={}) {
     values.workspace=workspace;
     values.streaming=form.elements.streaming.checked;
     Object.assign(values,extra);
+    window.applyTranceScore?.(values);
     $("generate").disabled=true;
     // A streamed song starts playing by itself when its first audio arrives; the audio
     // output has to be started here, inside the click.

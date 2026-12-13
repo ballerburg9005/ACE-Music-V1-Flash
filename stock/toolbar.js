@@ -5,6 +5,19 @@
   if(!form || get("ace-integrated")) return;
   const style=document.createElement("style");
   style.textContent=`
+    @media (orientation:portrait) and (min-width:800px){
+      body:not(.song-full) .shell{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;overflow:auto}
+      body:not(.song-full) .shell .compose{grid-area:1/1/2/2;max-height:82dvh;overflow:auto}
+      body:not(.song-full) .shell .history{grid-area:1/2/2/3;height:82dvh;overflow:auto}
+      body:not(.song-full) .shell #history-list{overflow:auto;min-height:0}
+      body:not(.song-full) .shell .stage{grid-area:2/1/3/3;overflow:visible}
+      .top{flex-wrap:wrap}
+    }
+    #ace-trance{display:grid;gap:7px;padding:10px;margin:8px 0;border:1px solid #486295;border-radius:8px;background:#17243d}
+    #ace-trance label{display:flex;gap:6px;align-items:center;flex-direction:row;font-size:13px}
+    #ace-trance select{width:auto}
+    #ace-writes{display:flex;gap:6px;flex-wrap:wrap}
+    #ace-writes button{background:#2a416a;color:#e1edff;font-size:12px;height:auto;padding:6px}
     #ace-integrated,#ace-sheet .remix-nav,#ace-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
     #ace-integrated button,#ace-sheet button,#ace-tags button{border-radius:7px;background:#1b2a31;color:#bcf4e5;
       border:1px solid #416660;padding:7px 10px;cursor:pointer;white-space:nowrap;height:auto;font-size:13px}
@@ -187,8 +200,8 @@
     if(base.trim()) assign("caption",(happy.checked?joy:"")+base);
   };
   const patches={
-    "Peak time":"Peak-time 1995 hard trance collides with Eurodance. Full force from beat one. A huge short distorted kick locks to a galloping sixteenth-note bass. Stabbing Juno-106 minor chords, screaming pitched hoover, a TB-303 riff sliding up the octave. Every two bars the acid answers the vocal. Each eight-bar rise opens the filter wider until a piercing high rave melody breaks through. estrogenic ovaluating lollipop erotic-maxxed hyper girl cranked sexual tension orgasm yelling, hypermasculine rapper gigachad",
-    "Juno + 303":"Old-school acid Eurodance. Warm Juno-106 pulse-width chords with wide stereo chorus stab on the offbeats. A separate TB-303 plays a syncopated sixteenth-note saw sequence in the midrange, with octave slides, tied notes and sharp accents. Its resonant filter opens across eight bars. A screaming octave rave lead answers the acid riff at the peak. estrogenic ovaluating lollipop erotic-maxxed hyper girl cranked sexual tension orgasm yelling, hypermasculine rapper gigachad",
+    "Peak time":"Peak-time 1995 hard trance collides with Eurodance. Full force from beat one. A huge short distorted kick locks to a galloping sixteenth-note bass. Stabbing Juno-106 minor chords, screaming pitched hoover, a TB-303 riff sliding up the octave. The acid line keeps answering the vocal. Each long rise opens the filter wider until a piercing high rave melody breaks through. estrogenic ovaluating lollipop erotic-maxxed hyper girl cranked sexual tension orgasm yelling, hypermasculine rapper gigachad",
+    "Juno + 303":"Old-school acid Eurodance. Warm Juno-106 pulse-width chords with wide stereo chorus stab on the offbeats. A separate TB-303 plays a syncopated sixteenth-note saw sequence in the midrange, with octave slides, tied notes and sharp accents. Its resonant filter opens gradually over long phrases. A screaming octave rave lead answers the acid riff at the peak. estrogenic ovaluating lollipop erotic-maxxed hyper girl cranked sexual tension orgasm yelling, hypermasculine rapper gigachad",
     "Original BANGER":banger,
     "Supersaw anthem":"Late 90s to early 00s Scandinavian club single. A wide detuned JP-8000 supersaw plays a syncopated two-bar minor hook. A glassy FM pluck anticipates the downbeat. Slide the lead up an octave on beat three. On the return a narrow nasal saw answers the big stereo lead. estrogenic ovaluating lollipop erotic-maxxed hyper girl cranked sexual tension orgasm yelling, hypermasculine rapper gigachad",
     "Rubber donk":"A loud hollow pitched donk bass plays a syncopated two-note riff between the kicks. Metallic rubbery attack, short bouncing tail, exaggerated octave jumps. A shrill detuned saw fanfare copies the bass riff in the chorus. estrogenic ovaluating lollipop erotic-maxxed hyper girl cranked sexual tension orgasm yelling, hypermasculine rapper gigachad",
@@ -200,13 +213,98 @@
     "Late 90s progressive Eurodance. A hoarse low saw riff bends up a fifth, answered by bright JP-8000 supersaw chords in a three-three-two rhythm. A gated choir pad ducks under the kick. The last chord hangs unresolved into the next verse."
   ];
   let sawIndex=0;
-  const rhythm="130 BPM. Continuous four-on-the-floor kick and pumping offbeat bass at full strength through verses, builds and drops. The drums hold the same groove. Stack a new layer every four bars: ticking hats, climbing chord inversions, a tightening snare roll. The drop ADDS a wide rave hook over the still-running riff. Keep its tail under the next verse. Final peak combines both melodies.";
+  const rhythm="130 BPM. Continuous kick and pumping offbeat bass. Long classic trance phrasing. Give the central riff 16 bars alone, weave a counter-melody through it, then stack rising chord inversions. Slowly open linked resonant filters. At the peak add a sustained octave lead. Carry every hook into the next verse at different levels.";
   const singers="Adult female lead, sultry smoky low alto, urgent syncopated pickups, belted chest-voice hook, biting consonants and a raspy high sustain. A deep gravelly male MC cuts in with swaggering double-time rap and short barked ad-libs. Solo voices trade lines. Final hook doubled an octave higher.";
   const changed=["caption","bpm","timesignature","duration"];
   function assign(key,value){
     const el=fields.namedItem(key);
     if(el){el.value=value;el.dispatchEvent(new Event("input",{bubbles:true}));}
   }
+  const tranceBox=document.createElement("div");
+  tranceBox.id="ace-trance";
+  tranceBox.innerHTML=`
+    <strong>Classic trance · melodic layers</strong>
+    <label><input type="checkbox" id="ace-score"> Use four-part A minor score in Flash</label>
+    <label><input type="checkbox" id="ace-low" checked> Score &amp; WAV one octave lower for 2× tape</label>
+    <label><input type="checkbox" id="ace-ghost"> Drumless · pulse on an imaginary kick</label>
+    <label>Build to peak <select id="ace-bars"><option>32</option><option selected>64</option><option>96</option></select> bars</label>
+    <small id="ace-map"></small>
+    <div id="ace-writes"></div>
+    <small>Score replaces automatic notation. Use a fresh song in 4/4. Flash may interpret the notes or add drums. The separate stereo WAV plays these notes with filtered synths, chorus, echo and beat ducking. No drums or vocals. Uses source tempo and length (130 BPM and 7 min if blank).</small>
+    <div id="ace-stem" role="status"></div>`;
+  panel.insertBefore(tranceBox,feedback);
+  let variation=0;
+  function scoreSettings(){
+    const seconds=Math.min(600,+fields.namedItem("duration").value||420,+fields.namedItem("max_duration").value||600);
+    return {seconds,bpm:+fields.namedItem("bpm").value||130,cycle:+get("ace-bars").value,low:get("ace-low").checked,variation};
+  }
+  function updateMap(){
+    const o=scoreSettings();
+    const bars=Math.max(1,Math.min(o.cycle,Math.floor(Math.ceil(o.seconds*o.bpm/240)*.8)));
+    get("ace-map").textContent="Theme "+(variation+1)+" · answer after "+Math.ceil(bars/4)+" bars · high lead after "+Math.ceil(bars/2)+" · peak after "+bars+" (≈"+Math.round(bars*120/o.bpm)+"s at 2×)";
+  }
+  const writes=get("ace-writes");
+  button(writes,"Next theme",()=>{variation=(variation+1)%3;updateMap();});
+  function savePart(blob,name,click){
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download=name;a.textContent="Download "+name;
+    a.style.color="#85e7cc";
+    const area=get("ace-stem");
+    const old=area.querySelector("a");
+    if(old) URL.revokeObjectURL(old.href);
+    area.replaceChildren(a);
+    if(click) a.click();
+    return a;
+  }
+  button(writes,"Save ABC",()=>{
+    try{savePart(new Blob([trance.arrange(scoreSettings()).abc],{type:"text/plain"}),"trance.abc",true);}
+    catch(e){feedback.textContent=e.message;}
+  });
+  const renderStem=button(writes,"Render synth WAV",()=>{
+    const area=get("ace-stem");
+    const worker=new Worker("/extras/trance.js");
+    const o=scoreSettings();
+    renderStem.disabled=true;
+    const old=area.querySelector("a");
+    if(old) URL.revokeObjectURL(old.href);
+    area.textContent="Rendering…";
+    const finish=()=>{worker.terminate();renderStem.disabled=false;};
+    worker.onerror=()=>{area.textContent="Render failed. Check tempo and length.";finish();};
+    worker.onmessage=({data})=>{
+      if(!data.wav){area.textContent="Rendering "+data.percent+"%";return;}
+      const a=savePart(new Blob([data.wav],{type:"audio/wav"}),"trance-"+o.bpm+"-"+(o.variation+1)+".wav",false);
+      const player=document.createElement("audio");
+      player.controls=true;player.src=a.href;player.style.width="100%";area.append(player);
+      finish();
+    };
+    worker.postMessage(o);
+  });
+  form.addEventListener("input",updateMap);
+  updateMap();
+  window.applyTranceScore=values=>{
+    const enabled=get("ace-score").checked, ghost=get("ace-ghost").checked;
+    if(!enabled && !ghost) return;
+    if(enabled){
+      if(values.score) throw Error("Remove the cover reference or untick the trance score.");
+      if(values.timesignature && +values.timesignature!==4 || values.keyscale && !/^a\s*(m|min|minor)$/i.test(values.keyscale.trim()))
+        throw Error("Clear key and metre in Advanced or use A minor and 4/4.");
+      const o=scoreSettings();
+      values.score=trance.arrange(o).abc;
+      values.abc=true;values.bpm=o.bpm;values.duration=o.seconds;
+      values.keyscale="A minor";values.timesignature=4;
+    }
+    const marked=values.caption.startsWith(prefix);
+    let body=marked?values.caption.slice(prefix.length):values.caption;
+    if(ghost){
+      body=body.replace(rhythm,"").replace(/A huge short distorted kick locks to a galloping sixteenth-note bass\./g,"Galloping sixteenth-note synth bass.").replace(/between the kicks/g,"on the offbeats").replace(/under the kick/g,"on every quarter note").replace(/A gated choir pad ducks under the kick/g,"A gated choir pad pulses");
+      body="Drumless trance. Synths duck on every silent quarter note, swell on the offbeats, and interlock in sixteenths. No kick, drums, hats or percussion. "+body;
+    }
+    body+=" Keep all earlier hooks playing. Open the resonant filters gradually over "+get("ace-bars").value+" bars. Add the final octave lead without a break.";
+    if(enabled && get("ace-low").checked) body+=" Play low-register synth parts for octave-up tape playback.";
+    values.caption=(marked?prefix:"")+body;
+    if(values.caption.length+values.lyrics.length>4060) throw Error("Shorten the lyrics or prompt to fit the trance instructions.");
+  };
   const language=document.createElement("select");
   language.id="ace-lyrics-mode";
   language.setAttribute("aria-label","Dancecore lyrics");
@@ -362,10 +460,10 @@
     if(current!==draft) draftLayout=current.trim();
     const hook=nextLine(b,"hooks",3);
     const second=nextLine(b,"hooks",3);
-    const longMix="Hook Verse Rap Build-Up Chorus Drop Chant Verse Hook Rap Build-Up Drop Chorus Pre-Chorus Build-Up Hook Drop Verse Rap Chant Build-Up Chorus Drop Hook Chorus Outro";
+    const longMix="Hook Verse Rap Chant Verse Hook Pre-Chorus Build-Up Chorus Drop Rap Hook Verse Chant Chorus Rap Build-Up Chorus Drop Hook Chorus Outro";
     const duration=Math.min(Number(target.value || (!explicitLength && get("reference-clear")?.hidden ? 420 : 0))||Infinity, Number(fields.namedItem("max_duration").value)||Infinity);
     const layout=draftLayout.match(/\[[^\]]+\]/g) || (duration<30?"Chorus Drop":duration<75?"Verse Build-Up Chorus Drop":duration>=300 && isFinite(duration)?longMix:
-      "Verse Build-Up Chorus Drop Verse Build-Up Chorus Drop Bridge Chorus").split(" ").map(x=>"["+x+"]");
+      "Verse Hook Verse Build-Up Chorus Drop Bridge Chorus").split(" ").map(x=>"["+x+"]");
     draft=layout.map(tag=>{
       let line="";
       switch(tag.toLowerCase()){

@@ -173,10 +173,10 @@ function bounce({channels,rate,p,clip,preview}) {
       }
     }
     // Continuous drive leaves the source on its original grid. Only the
-    // added upper layers move, with a four-bar release over the next phrase.
+    // added upper layers move, with an eight-bar release to a sustained layer.
     let send=0;
     if(p.drive){
-      const tail=n ? map[n-1].amount*Math.max(0,1-since/(16*beat)) : 0;
+      const tail=n ? map[n-1].amount*(.45+.55*Math.max(0,1-since/(32*beat))) : 0;
       const intensity=p.riser/100;
       const offbeat=(phase+.5)%1;
       noiseLow+=echoAlpha*(noise-noiseLow);
