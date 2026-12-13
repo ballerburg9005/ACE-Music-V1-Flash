@@ -9,7 +9,14 @@ class StreamPlayer extends AudioWorkletProcessor {
     this.state = "paused";
     this.cursor = 0;
     this.report = 0;
+    this.speed = 1;
+    this.filter = new Float32Array(128 * 32);
     this.port.onmessage = ({data}) => {
+      if (data.kind === "speed" && Number.isFinite(data.value)) {
+        this.speed = Math.max(1, Math.min(3, data.value));
+        if (this.speed > 1) this.prepareFilter();
+        this.position = Math.floor(this.position);
+      }
       if (data.kind === "chunk") this.chunks.push(data);
       if (data.kind === "recording") {
         this.chunks = data.chunks;
@@ -31,12 +38,48 @@ class StreamPlayer extends AudioWorkletProcessor {
     if (position < chunk.start) return undefined;
     return chunk.samples[(position - chunk.start) * 2 + channel];
   }
+  // Windowed sinc phases suppress high frequencies that would fold back
+  // into the audible range as the tape speeds up. No allocation in process().
+  prepareFilter() {
+    const cutoff = 0.94 * Math.min(1, sampleRate / (48000 * this.speed));
+    for (let phase = 0; phase < 128; phase++) {
+      let total = 0;
+      for (let j = 0; j < 32; j++) {
+        const x = j - 15 - phase / 128;
+        const sinc = x ? Math.sin(Math.PI * cutoff * x) / (Math.PI * x) : cutoff;
+        const weight = sinc * (0.5 + 0.5 * Math.cos(Math.PI * x / 16));
+        this.filter[phase * 32 + j] = weight;
+        total += weight;
+      }
+      for (let j = 0; j < 32; j++) this.filter[phase * 32 + j] /= total;
+    }
+  }
+  tapeFrame(frame, channels, index) {
+    const offset = Math.floor((this.position - frame) * 128) * 32;
+    let left = 0, right = 0;
+    let k = this.cursor;
+    while (k > 0 && this.chunks[k].start > frame - 15) k--;
+    for (let j = 0; j < 32; j++) {
+      const pos = frame + j - 15;
+      if (pos < 0) continue;
+      while (k < this.chunks.length && pos >= this.chunks[k].end) k++;
+      const chunk = this.chunks[k];
+      if (!chunk) break;
+      const addr = (pos - chunk.start) * 2;
+      const weight = this.filter[offset + j];
+      left += chunk.samples[addr] * weight;
+      right += chunk.samples[addr + 1] * weight;
+    }
+    channels[0][index] = left;
+    if (channels[1]) channels[1][index] = right;
+  }
   process(_inputs, outputs) {
     const channels = outputs[0];
     if (!channels.length) return true;
     const atEnd = this.finished && this.position >= (this.chunks.at(-1)?.end ?? 0);
     let state = this.play ? "buffering" : atEnd ? "ended" : "paused";
-    const stride = 48000 / sampleRate;
+    const stride = this.speed * 48000 / sampleRate;
+    const end = this.chunks.at(-1)?.end ?? 0;
     if (this.play) {
       for (let i = 0; i < channels[0].length; i++) {
         const frame = Math.floor(this.position);
@@ -46,8 +89,14 @@ class StreamPlayer extends AudioWorkletProcessor {
           if (this.finished) this.play = false;
           break;
         }
-        for (let c = 0; c < channels.length; c++) channels[c][i] = this.sample(frame, Math.min(c, 1));
+        if (this.speed > 1) {
+          if (!this.finished && frame + 16 >= end) break;
+          this.tapeFrame(frame, channels, i);
+        } else {
+          for (let c = 0; c < channels.length; c++) channels[c][i] = this.sample(frame, Math.min(c, 1));
+        }
         this.position += stride;
+        if (this.finished && this.position > end) this.position = end;
         state = "playing";
       }
     }

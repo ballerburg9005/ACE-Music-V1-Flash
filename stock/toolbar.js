@@ -25,6 +25,32 @@
     const b=document.createElement("button");
     b.type="button"; b.textContent=text; b.onclick=action; node.append(b); return b;
   }
+  const transport=document.querySelector(".playbar .bar-buttons");
+  if(transport){
+    const tape=document.createElement("div");
+    tape.id="ace-speed";
+    tape.innerHTML='<label for="ace-tape">Tape</label><input id="ace-tape" type="range" min="100" max="300" step="1" value="100" aria-label="Tape speed">';
+    const slider=tape.querySelector("input");
+    const reset=button(tape,"100%",()=>{
+      slider.value="100";
+      slider.dispatchEvent(new Event("input",{bubbles:true}));
+    });
+    reset.title="Reset tape speed to 100%";
+    tape.title="Live playback only. Pitch rises with speed. Click the percentage to reset.";
+    slider.oninput=()=>{
+      reset.textContent=slider.value+"%";
+      slider.setAttribute("aria-valuetext",reset.textContent);
+    };
+    transport.append(tape);
+    style.textContent+=`
+      #ace-speed{display:flex;align-items:center;gap:6px;color:#85e7cc;font-size:12px;font-weight:600}
+      #ace-speed label{display:inline;color:inherit;font:inherit;margin:0}
+      #ace-speed input{width:clamp(82px,10vw,166px);height:24px;cursor:pointer;accent-color:#85e7cc;padding:0;margin:0}
+      #ace-speed button{width:50px;height:26px;background:#173733;color:#b9ffec;border:1px solid #416660;font-size:12px;font-variant-numeric:tabular-nums;border-radius:6px}
+      @media(max-width:1150px){.playbar .bar-buttons{gap:6px}#ace-speed input{width:80px}}
+      @media(max-width:700px){#ace-speed label{display:none}#ace-speed input{width:65px}}
+    `;
+  }
   const bar=document.createElement("div");
   bar.id="ace-integrated";
   (document.querySelector("header.top")||form).prepend(bar);
@@ -98,7 +124,7 @@
   const choices=document.createElement("div");
   choices.id="ace-patches";
   const hint=document.createElement("p");
-  hint.textContent="Choose a lead sound to replace the description. Sets 130 BPM and 4/4. An empty lyrics box gets an editable local template draft. Choose a language before applying. New lyrics rolls another draft. Your own words stay untouched. Edit the result before generating. Undo preset restores your description. Dancecore OFF only resets sampling.";
+  hint.textContent="Original BANGER loads the exact original prompt and turns off Happy & silly. Check it again to add the playful bias. Presets replace the description. Sets 130 BPM and 4/4. An empty lyrics box gets an editable local template draft. Choose a language before applying. New lyrics rolls another draft. Your own words stay untouched. Edit the result before generating. Undo preset restores your description. Dancecore OFF only resets sampling.";
   const exactAvailable=!!document.querySelector('meta[name="ace-exact"]');
   const exact=document.createElement("input");
   exact.type="checkbox";
@@ -126,7 +152,21 @@
     }
   }));
   let original;
+  const banger="Ridiculously overcooked 90s eurodance BANGER, 130 bpm, minor key with multiple creamy key modulations, plastic supersaw stacks, screaming rave stabs, massive crowd shout-outs, theatrical spoken lines, hyper-emotional female diva hook, naive bubblegum harmony, extreme ups and downs, fake cinematic breakdown into nuclear chorus explosion, absurd risers every 8 bars, violent sidechain pump, toy keyboard rave leads, melodramatic club opera energy, stadium-size stupid anthem drop, raw no reverb, clown-like leads and shouting, Snap September Crazy Frog Blümchen Trust Me Pandora 21st Century Digital Girl donk Optical Vibes Busted Crunk  Eastside Boyz, LAZERSYNTHS DONK DONK DONK";
+  const joy="Giddy, mischievous bubblegum Eurodance. Bouncy staccato synth hops, goofy pitch scoops and a cheeky call-and-response riff. A minor-key tease springs into a sunny relative-major singalong with handclaps and a huge grinning crowd. ";
+  const happy=document.createElement("input");
+  happy.type="checkbox";
+  happy.id="ace-happy";
+  happy.checked=true;
+  const happyLabel=document.createElement("label");
+  happyLabel.append(happy," Happy & silly · add playful cues to the description");
+  panel.insertBefore(happyLabel,choices);
+  happy.onchange=()=>{
+    const base=caption.value.startsWith(joy)?caption.value.slice(joy.length):caption.value;
+    if(base.trim()) assign("caption",(happy.checked?joy:"")+base);
+  };
   const patches={
+    "Original BANGER":banger,
     "Supersaw anthem":"Huge bright detuned supersaw lead dominates the mix from the first beat. A ridiculously catchy two-bar minor-key melody in stacked octaves, doubled by a squeaky toy keyboard. Cheesy plastic saw chords and short screaming rave stabs explode behind the hook on each drop.",
     "Rubber donk":"A loud hollow pitched donk bass plays a syncopated two-note riff between the kicks. Metallic rubbery attack, short bouncing tail, exaggerated octave jumps. A shrill detuned saw fanfare copies the bass riff in the chorus.",
     "Rave siren":"A piercing pitch-bent laser synth slides into each downbeat. Short orchestral rave stabs answer a cartoonish four-note whistle hook. Huge layered saw chords swell underneath and burst into a high octave melody on the drop."
@@ -229,13 +269,14 @@
   });
   for(const [name,lead] of Object.entries(patches)) button(choices,name,()=>{
     if(!original){
-      original={lyrics:words.value,fields:changed.map(k=>[k,fields.namedItem(k)?.value||""]),exact:exact.checked,
+      original={happy:happy.checked,lyrics:words.value,fields:changed.map(k=>[k,fields.namedItem(k)?.value||""]),exact:exact.checked,
         enabled:toggle?.getAttribute("aria-pressed")==="true"};
     }
     if(toggle && !toggle.disabled && toggle.getAttribute("aria-pressed")!=="true") toggle.click();
     if(!words.value.trim() || (words.value!==draft && !words.value.replace(/\[[^\]]+\]/g,"").trim())) writeDraft();
     const vocal=words.value.replace(/\[[^\]]+\]/g,"").trim();
-    assign("caption",[lead,rhythm,vocal?singers:instrumental].join(" "));
+    if(lead===banger) happy.checked=false;
+    assign("caption",lead===banger?banger:(happy.checked?joy:"")+[lead,rhythm,vocal?singers:instrumental].join(" "));
     assign("bpm","130");assign("timesignature","4");
     exact.checked=exactAvailable;
     undo.disabled=false;
@@ -246,6 +287,7 @@
     if(!original) return;
     if(words.value===draft) assign("lyrics",original.lyrics);
     for(const [k,v] of original.fields) assign(k,v);
+    happy.checked=original.happy;
     exact.checked=original.exact;
     if(toggle && !toggle.disabled && original.enabled!==(toggle.getAttribute("aria-pressed")==="true")) toggle.click();
     original=null;undo.disabled=true;feedback.textContent="Previous prompt and timing restored.";

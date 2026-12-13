@@ -37,6 +37,12 @@ export class AudioPlayer {
       this.context = new AudioContext({sampleRate: 48000});
       this.setup = this.context.audioWorklet.addModule("/worklet.js").then(() => {
         this.node = new AudioWorkletNode(this.context, "ace-stream-player", {outputChannelCount: [2]});
+        const speed = document.getElementById("ace-tape");
+        if (speed) {
+          const update = () => this.node.port.postMessage({kind:"speed", value:speed.valueAsNumber / 100});
+          speed.addEventListener("input", update);
+          update();
+        }
         const gain = this.context.createGain();
         gain.gain.value = this.playbackGain;
         // What is heard also goes to an analyser, for the visual pulse of the play bar.

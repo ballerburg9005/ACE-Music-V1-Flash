@@ -81,6 +81,33 @@ class TestUnified(unittest.TestCase):
             page.goto(f"http://{HOST}:{server.server_port}/")
             page.wait_for_selector("#dancecore-switch:enabled",state="attached")
             self.assertEqual(page.input_value('[name="steps"]'),"30")
+            speed=page.locator(".playbar #ace-tape")
+            speed.fill("300")
+            # Render the actual worklet across a chunk boundary, without a sound card.
+            result=page.evaluate("""async () => {
+              const ctx=new OfflineAudioContext(2,24000,48000);
+              await ctx.audioWorklet.addModule("/worklet.js");
+              const node=new AudioWorkletNode(ctx,"ace-stream-player",{outputChannelCount:[2]});
+              node.connect(ctx.destination);
+              for(const start of [0,24000]){
+                const samples=new Float32Array(48000);
+                for(let i=0;i<24000;i++) samples[2*i]=Math.sin(2*Math.PI*440*i/48000);
+                node.port.postMessage({kind:"chunk",samples,start,end:start+24000});
+              }
+              node.port.postMessage({kind:"speed",value:+document.getElementById("ace-tape").value/100});
+              node.port.postMessage({kind:"end"});
+              node.port.postMessage({kind:"play",value:true});
+              await new Promise(r=>setTimeout(r,100));
+              const rendered=await ctx.startRendering();
+              const left=rendered.getChannelData(0);
+              let crossings=0;
+              for(let i=1;i<16000;i++) if(left[i-1]<=0 && left[i]>0) crossings++;
+              return [crossings,left.slice(16000).every(v=>v===0),rendered.getChannelData(1).every(v=>v===0)];
+            }""")
+            self.assertAlmostEqual(result[0],440,delta=1)
+            self.assertEqual(result[1:],[True,True])
+            page.get_by_role("button",name="300%",exact=True).click()
+            self.assertEqual(speed.input_value(),"100")
             page.click("#ace-integrated button:nth-child(2)")
             self.assertEqual(page.input_value('[name="sampling.music.penalty"]'),"1.15")
             page.fill('[name="caption"]',"Hands Up")
@@ -103,13 +130,22 @@ class TestUnified(unittest.TestCase):
             self.assertIn("Instrumental.",page.input_value('[name="caption"]'))
             page.get_by_role("button",name="Undo preset").click()
             page.select_option("#ace-lyrics-mode","en")
+            page.get_by_role("button",name="Original BANGER").click()
+            raw=page.input_value('[name="caption"]')
+            self.assertTrue(raw.startswith("Ridiculously overcooked"))
+            self.assertTrue(raw.endswith("Crunk  Eastside Boyz, LAZERSYNTHS DONK DONK DONK"))
+            page.check("#ace-happy")
+            self.assertTrue(page.input_value('[name="caption"]').endswith(raw))
+            page.uncheck("#ace-happy")
+            self.assertEqual(page.input_value('[name="caption"]'),raw)
+            page.get_by_role("button",name="Undo preset").click()
             page.click("#ace-tags button:nth-child(2)")
             page.get_by_role("button",name="Supersaw anthem").click()
             self.assertEqual(page.input_value('[name="bpm"]'),"130")
             self.assertIn("[Chorus]",page.input_value('[name="lyrics"]'))
             payload=page.eval_on_selector("#form","el=>Object.fromEntries(new FormData(el))")
             self.assertEqual(payload["steps"],"30")
-            self.assertTrue(payload["caption"].startswith("[Keep sound] Huge bright detuned supersaw"))
+            self.assertTrue(payload["caption"].startswith("[Keep sound] Giddy, mischievous"))
             self.assertIn("female diva",payload["caption"])
             page.fill(lyrics,"[Chorus]\nMy own words")
             reroll.click()

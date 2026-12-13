@@ -8,7 +8,13 @@ cd /mnt/2/ACE-Remix && git pull --ff-only && bash stock/launch.sh
 
 Open http://127.0.0.1:23765/ and hard-refresh once. Ignore the internal port printed by the Rust service. No bookmarklet, separate studio process or Conda activation is needed. Disable any old Dancecore userscript. New compositions default to 30 editable DiT steps. Warmup and recalled settings can still show 15. Use Remix to load the selected song into A or B. Legacy ACE-Step generation requires its own service.
 
+## Tape playback
+
+Use Tape next to the bottom play button for 100–300% playback. Pitch rises with speed. Click the percentage to return to 100%. Streaming may pause if playback catches up with generation. Downloads remain at the original speed. For a sped-up WAV open Remix, load the current song into A and use the tape export.
+
 ## Dancecore
+
+Happy & silly starts enabled for the synth presets. It adds a visible prompt about bouncy synth hops, comic pitch scoops and a sunny chorus. Original BANGER loads the original 130 BPM description verbatim and unchecks the bias. Check it again to hear a more playful interpretation. The bias is a prompt suggestion and leaves the model weights and key setting alone.
 
 Leave lyrics blank for an editable English template draft. Select Deutsch for German lyrics or Instrumental when empty to skip generation. New lyrics changes the hook and verses. Edited words are protected. Turn on Dancecore and pick Supersaw anthem, Rubber donk or Rave siren. The preset replaces the description and sets 130 BPM in 4/4. You can edit it or undo the preset. Switching off Dancecore alone changes sampling.
 
